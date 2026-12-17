@@ -10,6 +10,7 @@
     :root {
       --bg: #f4f6f8;
       --card: #ffffff;
+      --card-sub: #f8fafc;
       --text: #18202c;
       --muted: #5c687a;
       --line: #e2e8f0;
@@ -24,6 +25,22 @@
       --nav-h: 64px;
     }
 
+    body[data-theme="dark"] {
+      --bg: #0b111a;
+      --card: #131c29;
+      --card-sub: #192435;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --line: #243247;
+      --primary: #14b8a6;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --carb: #3b82f6;
+      --protein: #2dd4bf;
+      --fat: #fb923c;
+      --danger: #ef4444;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -36,6 +53,7 @@
       color: var(--text);
       line-height: 1.45;
       padding: 12px 12px calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -50,6 +68,7 @@
       gap: 8px;
       margin-bottom: 12px;
       padding: 2px 2px 0;
+      flex-wrap: wrap;
     }
 
     header h1 {
@@ -62,6 +81,12 @@
       margin: 2px 0 0;
       color: var(--muted);
       font-size: 0.78rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
     }
 
     .tab-panel {
@@ -84,6 +109,7 @@
       border-radius: var(--radius);
       padding: 16px;
       box-shadow: var(--shadow);
+      margin-bottom: 12px;
     }
 
     .card-header {
@@ -92,6 +118,7 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
     .card-title {
@@ -110,9 +137,12 @@
       white-space: nowrap;
     }
 
-    .badge-fast { background: #fee2e2; color: #991b1b; }
+    .badge-fast { background: rgba(225, 29, 72, 0.14); color: #f43f5e; }
     .badge-eat { background: var(--primary-soft); color: var(--primary); }
-    .badge-info { background: #eff6ff; color: #1d4ed8; }
+    .badge-info { background: rgba(37, 99, 235, 0.14); color: #60a5fa; }
+
+    body:not([data-theme="dark"]) .badge-fast { background: #fee2e2; color: #991b1b; }
+    body:not([data-theme="dark"]) .badge-info { background: #eff6ff; color: #1d4ed8; }
 
     .seg-group {
       display: flex;
@@ -126,7 +156,7 @@
       cursor: pointer;
       border-radius: 10px;
       border: 1px solid var(--line);
-      background: #fff;
+      background: var(--card);
       color: var(--text);
       padding: 8px 12px;
       font-size: 0.86rem;
@@ -135,7 +165,7 @@
     }
 
     button:disabled {
-      opacity: 0.55;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
@@ -175,8 +205,8 @@
 
     button.btn-danger-outline {
       color: var(--danger);
-      border-color: #fecaca;
-      background: #fff;
+      border-color: rgba(220, 38, 38, 0.35);
+      background: var(--card);
     }
 
     .btn-sm {
@@ -185,8 +215,9 @@
       border-radius: 8px;
     }
 
+    /* 타이머 디자인 1: 클래식 카드 */
     .timer-box {
-      background: #f8fafc;
+      background: var(--card-sub);
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 18px 14px;
@@ -210,7 +241,7 @@
     .progress-track {
       width: 100%;
       height: 10px;
-      background: #e2e8f0;
+      background: var(--line);
       border-radius: 999px;
       overflow: hidden;
       margin: 10px 0 4px;
@@ -225,6 +256,87 @@
 
     .progress-fill.fast {
       background: #e11d48;
+    }
+
+    /* 타이머 디자인 2: 원형 링 게이지 */
+    .ring-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 8px auto 10px;
+    }
+
+    .ring-wrap svg {
+      width: 210px;
+      height: 210px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 12;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.3s ease;
+    }
+
+    .ring-fg.fast {
+      stroke: #f43f5e;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .ring-center .timer-clock {
+      font-size: 1.65rem;
+      margin: 2px 0;
+    }
+
+    /* 타이머 디자인 3: 네온 미니멀 */
+    .timer-box.skin-ring .classic-only {
+      display: none;
+    }
+
+    .timer-box.skin-ring .ring-wrap {
+      display: flex;
+    }
+
+    .timer-box.skin-neon {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      box-shadow: inset 0 0 24px rgba(20, 184, 166, 0.12);
+    }
+
+    .timer-box.skin-neon .timer-clock {
+      color: #2dd4bf;
+      text-shadow: 0 0 16px rgba(45, 212, 191, 0.35);
+    }
+
+    .timer-box.skin-neon.is-fast .timer-clock {
+      color: #fb7185;
+      text-shadow: 0 0 16px rgba(251, 113, 133, 0.35);
+    }
+
+    .timer-box.skin-neon .progress-track {
+      height: 6px;
+      background: #1e293b;
     }
 
     .timer-actions {
@@ -243,7 +355,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      background: #f8fafc;
+      background: var(--card-sub);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
@@ -274,7 +386,7 @@
     }
 
     .helper-box {
-      background: #f8fafc;
+      background: var(--card-sub);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
@@ -287,7 +399,7 @@
       display: none;
       align-items: center;
       gap: 10px;
-      background: #f8fafc;
+      background: var(--card-sub);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 8px 10px;
@@ -318,16 +430,16 @@
     input, select {
       font-family: inherit;
       padding: 9px 10px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--line);
       border-radius: 9px;
       font-size: 0.92rem;
       color: var(--text);
-      background: #fff;
+      background: var(--card);
       width: 100%;
     }
 
     input:focus, select:focus {
-      outline: 2px solid rgba(15, 118, 110, 0.25);
+      outline: 2px solid rgba(20, 184, 166, 0.3);
       border-color: var(--primary);
     }
 
@@ -335,7 +447,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      background: #f8fafc;
+      background: var(--card-sub);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 6px;
@@ -364,7 +476,7 @@
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
-      background: #fcfcfd;
+      background: var(--card-sub);
     }
 
     .macro-head {
@@ -383,7 +495,7 @@
 
     .split-banner {
       background: var(--primary-soft);
-      border: 1px solid #99f6e4;
+      border: 1px solid rgba(20, 184, 166, 0.35);
       border-radius: 12px;
       padding: 12px;
       display: flex;
@@ -401,7 +513,7 @@
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 13px;
-      background: #fff;
+      background: var(--card);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -409,7 +521,7 @@
 
     .rec-card.top-pick {
       border-color: var(--primary);
-      background: #f4fbf9;
+      background: var(--primary-soft);
     }
 
     .rec-title {
@@ -427,9 +539,21 @@
     .rec-macros {
       font-size: 0.78rem;
       font-weight: 600;
-      background: #f1f5f9;
+      background: var(--card-sub);
+      border: 1px solid var(--line);
       padding: 6px 8px;
       border-radius: 8px;
+    }
+
+    .fav-section {
+      margin-bottom: 12px;
+    }
+
+    .fav-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
     }
 
     .meal-list {
@@ -449,7 +573,7 @@
       padding: 10px 12px;
       border: 1px solid var(--line);
       border-radius: 11px;
-      background: #fff;
+      background: var(--card);
     }
 
     .meal-name {
@@ -462,12 +586,18 @@
       color: var(--muted);
     }
 
+    .item-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
     .empty-msg {
       color: var(--muted);
       font-size: 0.84rem;
       text-align: center;
       padding: 14px 8px;
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed var(--line);
       border-radius: 10px;
       margin-top: 10px;
     }
@@ -477,8 +607,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
+      background: var(--card);
       border-top: 1px solid var(--line);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -555,7 +684,10 @@
         <h1>단식 & 식단 코치</h1>
         <p id="headerSubText">16:8 · 목표 1,800 kcal</p>
       </div>
-      <button class="btn-sm btn-danger-outline" id="resetAllBtn">초기화</button>
+      <div class="header-actions">
+        <button type="button" class="btn-sm" id="themeToggleBtn">🌙 다크</button>
+        <button type="button" class="btn-sm btn-danger-outline" id="resetAllBtn">초기화</button>
+      </div>
     </header>
 
     <section class="tab-panel active" id="tab-timer">
@@ -565,21 +697,42 @@
           <span class="badge badge-eat" id="phaseBadge">식사 가능 시간</span>
         </div>
 
-        <div class="seg-group" id="modeButtons">
+        <div class="seg-group" id="skinButtons" aria-label="타이머 디자인 선택">
+          <button type="button" class="btn-sm" data-skin="classic">클래식 카드</button>
+          <button type="button" class="btn-sm" data-skin="ring">원형 링 게이지</button>
+          <button type="button" class="btn-sm" data-skin="neon">네온 미니멀</button>
+        </div>
+
+        <div class="seg-group" id="modeButtons" aria-label="단식 비율 선택">
           <button type="button" data-mode="16:8">16:8</button>
           <button type="button" data-mode="14:10">14:10</button>
           <button type="button" data-mode="12:12">12:12</button>
           <button type="button" data-mode="20:4">20:4</button>
         </div>
 
-        <div class="timer-box">
+        <div class="timer-box" id="timerBox">
           <div class="timer-meta" id="phaseLabel">현재 식사 창 진행 중</div>
-          <div class="timer-clock" id="timerClock">00:00:00</div>
-          <div class="timer-meta" id="endTimeText">종료 예정 시각 계산 중...</div>
-          <div class="progress-track">
-            <div class="progress-fill" id="timerProgress"></div>
+
+          <div class="ring-wrap" id="ringWrap">
+            <svg viewBox="0 0 210 210" aria-hidden="true">
+              <circle class="ring-bg" cx="105" cy="105" r="88" />
+              <circle class="ring-fg" id="ringFg" cx="105" cy="105" r="88" stroke-dasharray="552.92" stroke-dashoffset="0" />
+            </svg>
+            <div class="ring-center">
+              <div class="timer-clock" id="ringClock">00:00:00</div>
+              <div class="timer-meta" id="ringPercentText">0% 완료</div>
+            </div>
           </div>
-          <div class="timer-meta" id="progressPercentText">0% 완료</div>
+
+          <div class="classic-only">
+            <div class="timer-clock" id="timerClock">00:00:00</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="timerProgress"></div>
+            </div>
+            <div class="timer-meta" id="progressPercentText">0% 완료</div>
+          </div>
+
+          <div class="timer-meta" id="endTimeText" style="margin-top:6px;">종료 예정 시각 계산 중...</div>
 
           <div class="timer-actions">
             <button type="button" class="btn-primary" id="togglePhaseBtn">공복 모드로 전환</button>
@@ -755,6 +908,11 @@
 
         <div class="seg-group" id="presetButtons"></div>
 
+        <div class="fav-section" id="favoritesSection" style="display:none;">
+          <div class="fav-title">★ 즐겨찾기 식단 (누르면 즉시 입력)</div>
+          <div class="seg-group" id="favoriteButtons" style="margin-bottom:0;"></div>
+        </div>
+
         <form id="mealForm">
           <div class="auto-row">
             <label>
@@ -786,7 +944,7 @@
           </div>
 
           <div class="helper-box" id="estimateStatusBox">
-            음식·제품명을 적거나 <strong>사진으로 인식</strong>(영양성분표·음식 사진)을 누르면 칼로리와 탄단지가 자동 입력되고 공유 DB에도 저장됩니다.
+            음식·제품명을 적고 <strong>AI 이름 추정</strong>을 누르면 DB에 있으면 즉시 채우고, 새 메뉴는 AI가 추정합니다. 오래 걸리면 <strong>중지</strong> 버튼으로 바로 멈출 수 있습니다.
           </div>
 
           <div class="form-grid">
@@ -853,8 +1011,9 @@
     const AI_PROXY_ENDPOINT = apiUrl(API_PATHS.estimateNutrition);
     const IMAGE_AI_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
     const SHARED_DB_ENDPOINT = apiUrl(API_PATHS.foodDb);
-    const STORAGE_KEY = "if_nutrition_coach_v1";
+    const STORAGE_KEY = "if_nutrition_coach_v2";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
+    const FAVORITES_KEY = "if_favorite_meals_v1";
 
     const MODE_CONFIG = {
       "16:8": { fastHours: 16, eatHours: 8, label: "16:8" },
@@ -934,15 +1093,76 @@
       }
     }
 
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAVORITES_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
     let customFoodDB = loadCustomFoodDB();
     let sharedFoodDB = [];
+    let favoriteMeals = loadFavorites();
     let activeEstimateController = null;
     let activeEstimateKind = null;
 
     function saveCustomFoodDB() {
-      try {
-        localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customFoodDB));
-      } catch {}
+      try { localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customFoodDB)); } catch {}
+    }
+
+    function saveFavorites() {
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteMeals)); } catch {}
+    }
+
+    function toggleFavoriteMeal(meal) {
+      const idx = favoriteMeals.findIndex((f) => f.name === meal.name);
+      if (idx >= 0) {
+        favoriteMeals.splice(idx, 1);
+        showToast("즐겨찾기에서 해제되었습니다.");
+      } else {
+        favoriteMeals.unshift({
+          name: meal.name,
+          kcal: Number(meal.kcal) || 0,
+          carb: Number(meal.carb) || 0,
+          protein: Number(meal.protein) || 0,
+          fat: Number(meal.fat) || 0
+        });
+        favoriteMeals = favoriteMeals.slice(0, 12);
+        showToast("즐겨찾기에 추가되었습니다.");
+      }
+      saveFavorites();
+      renderFavorites();
+      renderMeals();
+    }
+
+    function renderFavorites() {
+      const section = document.getElementById("favoritesSection");
+      const wrap = document.getElementById("favoriteButtons");
+      if (!favoriteMeals.length) {
+        section.style.display = "none";
+        wrap.innerHTML = "";
+        return;
+      }
+      section.style.display = "block";
+      wrap.innerHTML = favoriteMeals
+        .map(
+          (f, i) => `<button type="button" class="btn-sm" data-fav-idx="${i}">★ ${f.name} (${f.kcal})</button>`
+        )
+        .join("");
+
+      wrap.querySelectorAll("button[data-fav-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fav = favoriteMeals[Number(btn.dataset.favIdx)];
+          if (!fav) return;
+          const mult = Math.max(0.2, Number(document.getElementById("portionInput").value) || 1);
+          document.getElementById("mealNameInput").value = fav.name;
+          fillNutritionInputs(fav, mult);
+          showToast(`'${fav.name}' 입력칸에 채워졌습니다.`);
+        });
+      });
     }
 
     function upsertEntryIntoList(list, entry) {
@@ -1024,6 +1244,8 @@
       };
       const initTargets = computeTargetsFromProfile(profile);
       return {
+        theme: "light",
+        timerSkin: "classic",
         mode: "16:8",
         phase: "eating",
         secondsRemaining: 0,
@@ -1050,6 +1272,8 @@
         return {
           ...base,
           ...parsed,
+          theme: parsed.theme === "dark" ? "dark" : "light",
+          timerSkin: ["classic", "ring", "neon"].includes(parsed.timerSkin) ? parsed.timerSkin : "classic",
           isRunning: typeof parsed.isRunning === "boolean" ? parsed.isRunning : false,
           alarmEnabled: typeof parsed.alarmEnabled === "boolean" ? parsed.alarmEnabled : true,
           profile: { ...base.profile, ...(parsed.profile || {}) },
@@ -1066,6 +1290,16 @@
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function applyTheme() {
+      if (state.theme === "dark") {
+        document.body.setAttribute("data-theme", "dark");
+        document.getElementById("themeToggleBtn").textContent = "☀️ 라이트";
+      } else {
+        document.body.removeAttribute("data-theme");
+        document.getElementById("themeToggleBtn").textContent = "🌙 다크";
+      }
     }
 
     function showToast(msg) {
@@ -1117,15 +1351,11 @@
 
       if ("Notification" in window) {
         if (Notification.permission === "granted") {
-          try {
-            new Notification(title, { body });
-          } catch {}
+          try { new Notification(title, { body }); } catch {}
         } else if (Notification.permission === "default") {
           Notification.requestPermission().then((perm) => {
             if (perm === "granted") {
-              try {
-                new Notification(title, { body });
-              } catch {}
+              try { new Notification(title, { body }); } catch {}
             }
           }).catch(() => {});
         }
@@ -1322,6 +1552,16 @@
         return;
       }
 
+      const matched = findFoodInAllDB(foodName);
+      if (matched) {
+        fillNutritionInputs(matched, portion);
+        setEstimateStatus(
+          `<strong>저장된 DB 즉시 반영</strong> (${matched.label} × ${portion}): AI 호출 없이 바로 채웠습니다.`
+        );
+        showToast("DB에서 즉시 불러왔습니다!");
+        return;
+      }
+
       activeEstimateKind = "name";
       activeEstimateController = new AbortController();
       setEstimateButtonsState("name");
@@ -1409,11 +1649,18 @@
       badge.textContent = isFast ? "공복 진행 중" : "식사 가능 시간";
       badge.className = `badge ${isFast ? "badge-fast" : "badge-eat"}`;
 
+      const timerBox = document.getElementById("timerBox");
+      timerBox.classList.remove("skin-classic", "skin-ring", "skin-neon", "is-fast");
+      timerBox.classList.add(`skin-${state.timerSkin}`);
+      if (isFast) timerBox.classList.add("is-fast");
+
+      const hms = formatHMS(rem);
       document.getElementById("headerSubText").textContent =
         `${state.mode} · 목표 ${state.targets.kcal.toLocaleString()} kcal`;
       document.getElementById("phaseLabel").textContent =
         `${state.mode} 모드 · ${isFast ? "공복" : "식사 창"}${rem === 0 ? " (대기 중)" : state.isRunning ? " 진행 중" : " (일시정지)"}`;
-      document.getElementById("timerClock").textContent = formatHMS(rem);
+      document.getElementById("timerClock").textContent = hms;
+      document.getElementById("ringClock").textContent = hms;
 
       if (rem > 0 && state.isRunning) {
         const endDate = new Date(Date.now() + rem * 1000);
@@ -1431,6 +1678,13 @@
       bar.style.width = `${pct}%`;
       bar.className = `progress-fill ${isFast ? "fast" : ""}`;
       document.getElementById("progressPercentText").textContent = `${pct}% 완료`;
+      document.getElementById("ringPercentText").textContent = `${pct}% 완료`;
+
+      const circumference = 2 * Math.PI * 88;
+      const ringFg = document.getElementById("ringFg");
+      ringFg.setAttribute("stroke-dasharray", String(circumference));
+      ringFg.setAttribute("stroke-dashoffset", String(circumference * (1 - pct / 100)));
+      ringFg.classList.toggle("fast", isFast);
 
       document.getElementById("togglePhaseBtn").textContent =
         isFast ? "식사 모드로 전환" : "공복 모드로 전환";
@@ -1444,6 +1698,9 @@
         ? "공복이 끝나 식사 시간이 되면 소리와 알림이 울립니다."
         : "알람이 꺼져 있습니다. 켜짐으로 바꾸면 식사 시간에 알립니다.";
 
+      document.querySelectorAll("#skinButtons button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.skin === state.timerSkin);
+      });
       document.querySelectorAll("#modeButtons button").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.mode === state.mode);
       });
@@ -1606,18 +1863,29 @@
       }
 
       list.innerHTML = state.meals
-        .map(
-          (m) => `
+        .map((m) => {
+          const isFav = favoriteMeals.some((f) => f.name === m.name);
+          return `
           <li class="meal-item">
             <div>
               <div class="meal-name">${m.name}</div>
               <div class="meal-detail">${m.time} · <strong>${m.kcal} kcal</strong> · 탄 ${m.carb}g · 단 ${m.protein}g · 지 ${m.fat}g</div>
             </div>
-            <button type="button" class="btn-sm btn-danger-outline" data-del-id="${m.id}">삭제</button>
+            <div class="item-actions">
+              <button type="button" class="btn-sm" data-fav-id="${m.id}">${isFav ? "★" : "☆"}</button>
+              <button type="button" class="btn-sm btn-danger-outline" data-del-id="${m.id}">삭제</button>
+            </div>
           </li>
-        `
-        )
+        `;
+        })
         .join("");
+
+      list.querySelectorAll("button[data-fav-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const meal = state.meals.find((m) => m.id === btn.dataset.favId);
+          if (meal) toggleFavoriteMeal(meal);
+        });
+      });
 
       list.querySelectorAll("button[data-del-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1651,6 +1919,22 @@
     }
 
     function bindEvents() {
+      document.getElementById("themeToggleBtn").addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        saveState();
+        applyTheme();
+        showToast(state.theme === "dark" ? "다크 테마 적용" : "라이트 테마 적용");
+      });
+
+      document.querySelectorAll("#skinButtons button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.timerSkin = btn.dataset.skin;
+          saveState();
+          renderTimer();
+          showToast(`타이머 디자인 변경: ${btn.textContent}`);
+        });
+      });
+
       document.querySelectorAll(".bottom-nav .nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
@@ -1789,6 +2073,7 @@
         localStorage.removeItem(STORAGE_KEY);
         state = defaultState();
         saveState();
+        applyTheme();
         syncProfileInputs();
         renderAll();
         showToast("타이머(00:00:00 정지) 및 식사 기록(0) 초기화 완료");
@@ -1796,9 +2081,11 @@
     }
 
     function renderAll() {
+      applyTheme();
       renderTimer();
       renderProfileCalculator();
       renderNutritionAndRecommendations();
+      renderFavorites();
       renderMeals();
     }
 
