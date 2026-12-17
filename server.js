@@ -51,7 +51,7 @@ function normalizeFoodEntry({ name, kcal, carb, protein, fat, note = "" }) {
     carb: Math.max(0, Math.round((Number(carb) || 0) * 10) / 10),
     protein: Math.max(0, Math.round((Number(protein) || 0) * 10) / 10),
     fat: Math.max(0, Math.round((Number(fat) || 0) * 10) / 10),
-    note: String(note || "").slice(0, 140),
+    note: String(note || "").slice(0, 120),
     isShared: true
   };
 }
@@ -84,9 +84,16 @@ function isTextCapableModel(modelId) {
   return !blockedTokens.some((token) => lower.includes(token));
 }
 
+function getSpeedRank(modelId) {
+  const lower = modelId.toLowerCase();
+  if (lower.includes("lite")) return 0;
+  if (lower.includes("flash")) return 1;
+  return 2;
+}
+
 async function getSupportedModels() {
   const now = Date.now();
-  if (cachedAvailableModels && now - cachedAt < 10 * 60 * 1000) {
+  if (cachedAvailableModels && now - cachedAt < 15 * 60 * 1000) {
     return cachedAvailableModels;
   }
 
@@ -105,13 +112,16 @@ async function getSupportedModels() {
   const supported = models
     .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
     .map((m) => String(m.name || "").replace(/^models\//, ""))
-    .filter(isTextCapableModel);
+    .filter(isTextCapableModel)
+    .sort((a, b) => getSpeedRank(a) - getSpeedRank(b));
 
+  const ordered = [];
   if (process.env.GEMINI_MODEL && isTextCapableModel(process.env.GEMINI_MODEL.trim())) {
-    supported.unshift(process.env.GEMINI_MODEL.trim());
+    ordered.push(process.env.GEMINI_MODEL.trim());
   }
+  ordered.push(...supported);
 
-  cachedAvailableModels = [...new Set(supported)];
+  cachedAvailableModels = [...new Set(ordered)].slice(0, 3);
   cachedAt = now;
   return cachedAvailableModels;
 }
@@ -134,16 +144,21 @@ async function callGemini(parts) {
   const retryableStatuses = new Set([400, 404, 429, 500, 502, 503, 504]);
 
   for (const modelId of modelCandidates) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           contents: [{ parts }],
           generationConfig: {
             responseMimeType: "application/json",
-            temperature: 0.1
+            temperature: 0,
+            maxOutputTokens: 160
           }
         })
       });
@@ -161,12 +176,11 @@ async function callGemini(parts) {
       if (!retryableStatuses.has(response.status)) {
         throw lastError;
       }
-
-      if ((response.status === 503 || response.status === 429) && attempt < 2) {
-        await new Promise((r) => setTimeout(r, 1200));
-      } else {
-        break;
-      }
+    } catch (err) {
+      lastError = err.name === "AbortError" ? new Error(`[${modelId}] 응답 시간 초과`) : err;
+      lastError.statusCode = lastError.statusCode || 502;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -205,12 +219,10 @@ app.post("/api/estimate-nutrition", async (req, res) => {
 
   try {
     const prompt = [
-      "당신은 한국 식단 및 시판 가공식품 영양 분석 도우미입니다.",
-      "다음 음식/제품의 1회 제공량(1봉지·1컵·1개·1인분) 기준 칼로리와 탄수화물·단백질·지방(g)을 추정하세요.",
-      "1) 브랜드나 편의점·제조사명이 포함된 시판 제품인 경우, 일반 식당이나 집밥 평균치가 아니라 해당 시판 제품의 공식 영양성분표를 최우선 기준으로 맞추세요.",
-      "2) 브랜드가 없는 일반 음식은 한국의 일반적인 1인분/1개 기준으로 추정하세요.",
-      `입력 음식명: "${foodName}"`,
-      '반드시 아래 JSON 형식만 반환하세요: {"kcal": 숫자, "carb": 숫자, "protein": 숫자, "fat": 숫자, "note": "1문장 기준 설명(용량이나 제품 형태 포함)"}'
+      "한국 식품·음식 1회 제공량(1인분/1개/1봉지) 영양성분 추정.",
+      "시판 제품이면 공식 영양성분 기준, 일반 음식이거나 모르면 한국 평균 1인분 기준.",
+      `메뉴: "${foodName}"`,
+      'JSON만 출력: {"kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"note":"짧은 기준"}'
     ].join("\n");
 
     const parsed = await callGemini([{ text: prompt }]);
@@ -219,7 +231,7 @@ app.post("/api/estimate-nutrition", async (req, res) => {
       carb: Number(parsed.carb) || 0,
       protein: Number(parsed.protein) || 0,
       fat: Number(parsed.fat) || 0,
-      note: String(parsed.note || "1회 제공량 기준 추정치입니다.").slice(0, 160)
+      note: String(parsed.note || "1회 제공량 기준").slice(0, 120)
     };
 
     const sharedEntry = normalizeFoodEntry({ name: foodName, ...baseResult });
@@ -247,11 +259,9 @@ app.post("/api/estimate-from-image", async (req, res) => {
 
   try {
     const prompt = [
-      "당신은 한국 식단 및 식품 영양성분표 분석 도우미입니다.",
-      "첨부된 사진이 영양성분표(포장지 뒷면)라면 표에 적힌 1회 제공량(또는 1총량) 기준 열량과 탄수화물·단백질·지방(g)을 정확히 읽으세요.",
-      "첨부된 사진이 음식 또는 제품 앞면이라면 메뉴/제품명을 파악하고 1인분(또는 1개) 기준 칼로리와 탄수화물·단백질·지방(g)을 추정하세요.",
-      hintName ? `사용자가 함께 적은 힌트 이름: "${hintName}"` : "",
-      '반드시 아래 JSON 형식만 반환하세요: {"name": "음식 또는 제품명", "kcal": 숫자, "carb": 숫자, "protein": 숫자, "fat": 숫자, "note": "1문장 설명"}'
+      "영양성분표면 표 수치, 음식·제품 사진이면 1인분/1개 기준 영양성분을 추출.",
+      hintName ? `힌트: "${hintName}"` : "",
+      'JSON만 출력: {"name":"이름","kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"note":"짧은 기준"}'
     ]
       .filter(Boolean)
       .join("\n");
@@ -273,7 +283,7 @@ app.post("/api/estimate-from-image", async (req, res) => {
       carb: Number(parsed.carb) || 0,
       protein: Number(parsed.protein) || 0,
       fat: Number(parsed.fat) || 0,
-      note: String(parsed.note || "사진 기준 1인분 영양성분입니다.").slice(0, 160)
+      note: String(parsed.note || "사진 기준 1인분").slice(0, 120)
     };
 
     const sharedEntry = normalizeFoodEntry(baseResult);
