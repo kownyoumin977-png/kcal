@@ -756,7 +756,7 @@
             <button type="button" class="btn-sm" data-splits="2">2끼로 나눔</button>
           </div>
         </div>
-        <p class="meal-detail" style="margin:0;">선택한 횟수에 맞춰 <strong>현황·추천</strong> 탭의 한 끼 기준과 AI 추천이 계산됩니다.</p>
+        <p class="meal-detail" style="margin:0;">선택한 횟수에 맞춰 <strong>현황·추천</strong> 탭의 한 끼 기준과 맞춤 식단 추천이 계산됩니다.</p>
       </div>
     </section>
 
@@ -888,8 +888,8 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">현황 기반 AI 다음 식사 추천</h2>
-          <button type="button" class="btn-sm btn-ai" id="aiRecommendBtn">🤖 AI 맞춤 추천</button>
+          <h2 class="card-title">현황 기반 다음 식사 추천</h2>
+          <button type="button" class="btn-sm btn-ai" id="aiRecommendBtn">맞춤 식단 추천</button>
         </div>
 
         <div class="seg-group" id="recCategoryButtons" aria-label="식사 스타일 카테고리">
@@ -901,7 +901,7 @@
         </div>
 
         <div class="helper-box" id="recommendStatusBox">
-          식사 스타일 카테고리를 고르고 <strong>🤖 AI 맞춤 추천</strong>을 누르면 현재 남은 칼로리·탄단지 기준으로 추천합니다. 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.
+          식사 스타일 카테고리를 고르고 <strong>맞춤 식단 추천</strong>을 누르면 현재 남은 칼로리·탄단지 기준으로 추천합니다. 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.
         </div>
         <div class="rec-grid" id="recommendationsGrid"></div>
       </div>
@@ -911,7 +911,7 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">오늘 식사 기록</h2>
-          <span class="meal-detail" id="dbCountText">공유 DB 연동 중...</span>
+          <span class="meal-detail" id="dbCountText">내 DB 준비됨</span>
         </div>
 
         <div class="seg-group" id="presetButtons"></div>
@@ -937,22 +937,21 @@
           <input type="file" id="foodPhotoInput" accept="image/*" style="display:none;" />
 
           <div class="seg-group" style="margin-bottom:10px;">
-            <button type="button" class="btn-sm" id="autoCalcBtn">내장·공유 DB 채우기</button>
-            <button type="button" class="btn-sm btn-ai" id="aiEstimateBtn">AI 이름 추정</button>
-            <button type="button" class="btn-sm btn-photo" id="photoEstimateBtn">📷 사진으로 인식</button>
+            <button type="button" class="btn-sm btn-ai" id="aiEstimateBtn">영양 스마트 분석</button>
+            <button type="button" class="btn-sm btn-photo" id="photoEstimateBtn">📷 사진으로 스캔</button>
           </div>
 
           <div class="photo-preview-wrap" id="photoPreviewWrap">
             <img id="photoPreviewImg" alt="선택한 음식 사진 미리보기" />
             <div style="flex:1;min-width:0;">
               <div style="font-size:0.8rem;font-weight:700;" id="photoFileName">사진 선택됨</div>
-              <div class="meal-detail">자동 압축 후 AI 분석 중이거나 완료되었습니다.</div>
+              <div class="meal-detail">자동 압축 후 영양 스캔 중이거나 완료되었습니다.</div>
             </div>
             <button type="button" class="btn-sm" id="clearPhotoBtn">지우기</button>
           </div>
 
           <div class="helper-box" id="estimateStatusBox">
-            음식·제품명을 적고 <strong>AI 이름 추정</strong>을 누르면 DB에 있으면 즉시 채우고, 새 메뉴는 AI가 추정합니다. 오래 걸리면 <strong>중지</strong> 버튼으로 바로 멈출 수 있습니다.
+            음식·제품명을 적고 <strong>영양 스마트 분석</strong>을 누르면 저장된 내 DB에 있으면 즉시 채우고, 새 메뉴는 자동으로 추정합니다. 오래 걸리면 <strong>⏹ 분석 중지</strong>로 바로 멈출 수 있습니다.
           </div>
 
           <div class="form-grid">
@@ -1007,18 +1006,16 @@
     const API_PATHS = {
       estimateNutrition: "/api/estimate-nutrition",
       estimateFromImage: "/api/estimate-from-image",
-      recommendMeals: "/api/recommend-meals",
-      foodDb: "/api/food-db"
+      recommendMeals: "/api/recommend-meals"
     };
 
     const apiUrl = (path) => `${SERVER_BASE_URL.replace(/\/+$/, "")}${path}`;
 
-    const AI_PROXY_ENDPOINT = apiUrl(API_PATHS.estimateNutrition);
-    const IMAGE_AI_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
-    const RECOMMEND_AI_ENDPOINT = apiUrl(API_PATHS.recommendMeals);
-    const SHARED_DB_ENDPOINT = apiUrl(API_PATHS.foodDb);
+    const ESTIMATE_ENDPOINT = apiUrl(API_PATHS.estimateNutrition);
+    const IMAGE_SCAN_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
+    const RECOMMEND_ENDPOINT = apiUrl(API_PATHS.recommendMeals);
 
-    const STORAGE_KEY = "if_nutrition_coach_v4";
+    const STORAGE_KEY = "if_nutrition_coach_v6";
     const PROFILE_PERSIST_KEY = "if_persistent_profile_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
     const FAVORITES_KEY = "if_favorite_meals_v1";
@@ -1250,7 +1247,6 @@
     }
 
     let customFoodDB = loadCustomFoodDB();
-    let sharedFoodDB = [];
     let favoriteMeals = loadFavorites();
     let aiRecommendations = [...FALLBACK_BY_CATEGORY.all];
     let activeEstimateController = null;
@@ -1312,52 +1308,31 @@
       });
     }
 
-    function upsertEntryIntoList(list, entry) {
-      if (!entry || !entry.keywords?.[0]) return list;
-      const lower = entry.keywords[0].toLowerCase();
-      const next = [...list];
-      const idx = next.findIndex((item) => (item.keywords?.[0] || "").toLowerCase() === lower);
-      if (idx >= 0) next[idx] = entry;
-      else next.unshift(entry);
-      return next;
-    }
-
-    function upsertLocalAndSharedFood({ name, kcal, carb, protein, fat }) {
+    function upsertLocalFood({ name, kcal, carb, protein, fat }) {
       const cleanName = String(name || "").trim();
       if (!cleanName) return;
       const entry = {
         keywords: [cleanName],
-        label: `${cleanName} (공유 DB 1배율)`,
+        label: `${cleanName} (내 DB 1배율)`,
         kcal: Math.max(1, Math.round(Number(kcal) || 0)),
         carb: Math.max(0, Math.round((Number(carb) || 0) * 10) / 10),
         protein: Math.max(0, Math.round((Number(protein) || 0) * 10) / 10),
         fat: Math.max(0, Math.round((Number(fat) || 0) * 10) / 10),
         isCustom: true
       };
-      customFoodDB = upsertEntryIntoList(customFoodDB, entry);
-      sharedFoodDB = upsertEntryIntoList(sharedFoodDB, { ...entry, isShared: true });
+      const lower = cleanName.toLowerCase();
+      const idx = customFoodDB.findIndex((item) => (item.keywords?.[0] || "").toLowerCase() === lower);
+      if (idx >= 0) customFoodDB[idx] = entry;
+      else customFoodDB.unshift(entry);
       saveCustomFoodDB();
       renderPresetsAndDatalist();
       renderMeals();
     }
 
-    async function syncSharedFoodDBFromServer() {
-      try {
-        const res = await fetch(SHARED_DB_ENDPOINT);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.items)) {
-          sharedFoodDB = data.items;
-          renderPresetsAndDatalist();
-          renderMeals();
-        }
-      } catch {}
-    }
-
-    function findFoodInAllDB(query) {
+    function findFoodInDB(query) {
       const q = String(query || "").trim().toLowerCase();
       if (!q) return null;
-      const combined = [...sharedFoodDB, ...customFoodDB, ...FOOD_DB];
+      const combined = [...customFoodDB, ...FOOD_DB];
       return (
         combined.find((item) =>
           (item.keywords || []).some((kw) => q.includes(kw.toLowerCase()) || kw.toLowerCase().includes(q))
@@ -1530,7 +1505,6 @@
     function setEstimateButtonsState(mode) {
       const aiBtn = document.getElementById("aiEstimateBtn");
       const photoBtn = document.getElementById("photoEstimateBtn");
-      const autoBtn = document.getElementById("autoCalcBtn");
       const recBtn = document.getElementById("aiRecommendBtn");
 
       aiBtn.classList.remove("btn-stop");
@@ -1539,32 +1513,28 @@
 
       if (mode === "idle") {
         aiBtn.disabled = false;
-        aiBtn.textContent = "AI 이름 추정";
+        aiBtn.textContent = "영양 스마트 분석";
         photoBtn.disabled = false;
-        photoBtn.textContent = "📷 사진으로 인식";
-        autoBtn.disabled = false;
+        photoBtn.textContent = "📷 사진으로 스캔";
         recBtn.disabled = false;
-        recBtn.textContent = "🤖 AI 맞춤 추천";
+        recBtn.textContent = "맞춤 식단 추천";
       } else if (mode === "name") {
         aiBtn.disabled = false;
-        aiBtn.textContent = "⏹ 추정 중지";
+        aiBtn.textContent = "⏹ 분석 중지";
         aiBtn.classList.add("btn-stop");
         photoBtn.disabled = true;
-        photoBtn.textContent = "📷 사진으로 인식";
-        autoBtn.disabled = true;
+        photoBtn.textContent = "📷 사진으로 스캔";
         recBtn.disabled = true;
       } else if (mode === "photo") {
         aiBtn.disabled = true;
-        aiBtn.textContent = "AI 이름 추정";
+        aiBtn.textContent = "영양 스마트 분석";
         photoBtn.disabled = false;
-        photoBtn.textContent = "⏹ 분석 중지";
+        photoBtn.textContent = "⏹ 스캔 중지";
         photoBtn.classList.add("btn-stop");
-        autoBtn.disabled = true;
         recBtn.disabled = true;
       } else if (mode === "recommend") {
         aiBtn.disabled = true;
         photoBtn.disabled = true;
-        autoBtn.disabled = true;
         recBtn.disabled = false;
         recBtn.textContent = "⏹ 추천 중지";
         recBtn.classList.add("btn-stop");
@@ -1625,9 +1595,9 @@
         document.getElementById("photoPreviewImg").src = previewUrl;
         document.getElementById("photoFileName").textContent = file.name || "업로드 사진";
         document.getElementById("photoPreviewWrap").classList.add("show");
-        setEstimateStatus(`'${file.name}' 사진 분석 중... 오래 걸리면 <strong>⏹ 분석 중지</strong>를 눌러 멈출 수 있습니다.`);
+        setEstimateStatus(`'${file.name}' 사진 스캔 중... 오래 걸리면 <strong>⏹ 스캔 중지</strong>를 눌러 멈출 수 있습니다.`);
 
-        const res = await fetch(IMAGE_AI_ENDPOINT, {
+        const res = await fetch(IMAGE_SCAN_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64, mimeType, foodName: hintName, portion }),
@@ -1643,8 +1613,8 @@
           document.getElementById("mealNameInput").value = data.name;
         }
 
-        upsertLocalAndSharedFood({
-          name: data.name || hintName || "사진 인식 식사",
+        upsertLocalFood({
+          name: data.name || hintName || "스캔 인식 식사",
           kcal: data.kcal,
           carb: data.carb,
           protein: data.protein,
@@ -1653,42 +1623,22 @@
 
         fillNutritionInputs(data, portion);
         setEstimateStatus(
-          `<strong>사진 인식 & 공유 DB 저장 완료</strong> (${data.name || "식사"} × ${portion}): ${data.note || ""} 수치를 확인한 뒤 <strong>식사 추가</strong>를 누르세요.`
+          `<strong>사진 스캔 완료</strong> (${data.name || "식사"} × ${portion}): ${data.note || ""} 수치를 확인한 뒤 <strong>식사 추가</strong>를 누르세요.`
         );
-        showToast("사진 영양성분 인식 완료!");
+        showToast("사진 영양성분 스캔 완료!");
       } catch (err) {
         if (err.name === "AbortError") {
-          setEstimateStatus("사진 분석을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
-          showToast("사진 분석이 중지되었습니다.");
+          setEstimateStatus("사진 스캔을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
+          showToast("사진 스캔이 중지되었습니다.");
         } else {
-          setEstimateStatus(`사진 분석 오류: ${err.message}`);
-          showToast("사진 분석에 실패했습니다.");
+          setEstimateStatus(`사진 스캔 오류: ${err.message}`);
+          showToast("사진 스캔에 실패했습니다.");
         }
       } finally {
         activeEstimateController = null;
         activeEstimateKind = null;
         setEstimateButtonsState("idle");
       }
-    }
-
-    function handleAutoFillFromDB() {
-      const nameVal = document.getElementById("mealNameInput").value.trim();
-      const mult = Math.max(0.2, Number(document.getElementById("portionInput").value) || 1);
-      if (!nameVal) {
-        showToast("음식·제품명을 입력해 주세요.");
-        return;
-      }
-      const matched = findFoodInAllDB(nameVal);
-      if (!matched) {
-        showToast("DB에 없는 메뉴입니다. AI 이름 추정이나 사진을 눌러보세요.");
-        return;
-      }
-      fillNutritionInputs(matched, mult);
-      const sourceLabel = matched.isShared ? "서버 공유 DB" : matched.isCustom ? "내 저장 DB" : "기본 내장 DB";
-      setEstimateStatus(
-        `<strong>${sourceLabel} (${matched.label} × ${mult})</strong> 기준으로 채웠습니다.`
-      );
-      showToast(`${sourceLabel} 값이 입력되었습니다.`);
     }
 
     async function handleAIEstimate() {
@@ -1706,23 +1656,23 @@
         return;
       }
 
-      const matched = findFoodInAllDB(foodName);
+      const matched = findFoodInDB(foodName);
       if (matched) {
         fillNutritionInputs(matched, portion);
         setEstimateStatus(
-          `<strong>저장된 DB 즉시 반영</strong> (${matched.label} × ${portion}): AI 호출 없이 바로 채웠습니다.`
+          `<strong>저장된 DB 즉시 반영</strong> (${matched.label} × ${portion}): 바로 채웠습니다.`
         );
-        showToast("DB에서 즉시 불러왔습니다!");
+        showToast("저장된 DB에서 즉시 불러왔습니다!");
         return;
       }
 
       activeEstimateKind = "name";
       activeEstimateController = new AbortController();
       setEstimateButtonsState("name");
-      setEstimateStatus(`'${foodName}' 추정 중... 오래 걸리면 <strong>⏹ 추정 중지</strong>를 눌러 멈출 수 있습니다.`);
+      setEstimateStatus(`'${foodName}' 분석 중... 오래 걸리면 <strong>⏹ 분석 중지</strong>를 눌러 멈출 수 있습니다.`);
 
       try {
-        const res = await fetch(AI_PROXY_ENDPOINT, {
+        const res = await fetch(ESTIMATE_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ foodName, portion }),
@@ -1739,7 +1689,7 @@
         const baseProtein = Number(data.protein) || 0;
         const baseFat = Number(data.fat) || 0;
 
-        upsertLocalAndSharedFood({
+        upsertLocalFood({
           name: foodName,
           kcal: baseKcal,
           carb: baseCarb,
@@ -1749,18 +1699,18 @@
 
         fillNutritionInputs({ kcal: baseKcal, carb: baseCarb, protein: baseProtein, fat: baseFat }, portion);
         setEstimateStatus(
-          `<strong>AI 추정 및 공유 DB 저장 완료</strong> ('${foodName}' × ${portion}): ${data.note || "다른 사용자도 내장·공유 DB 채우기로 바로 불러올 수 있습니다."}`
+          `<strong>영양 분석 완료</strong> ('${foodName}' × ${portion}): ${data.note || "1회 제공량 기준입니다."}`
         );
-        showToast("AI 추정값이 공유 DB에 저장되었습니다.");
+        showToast("영양성분이 입력칸에 채워졌습니다.");
       } catch (err) {
         if (err.name === "AbortError") {
-          setEstimateStatus("AI 추정을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
-          showToast("AI 추정이 중지되었습니다.");
+          setEstimateStatus("영양 분석을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
+          showToast("영양 분석이 중지되었습니다.");
         } else {
           setEstimateStatus(
-            `AI 추정 오류: ${err.message}. 서버 실행 여부와 GEMINI_API_KEY 설정을 확인해 주세요.`
+            `영양 분석 오류: ${err.message}. 서버 실행 여부와 GEMINI_API_KEY 설정을 확인해 주세요.`
           );
-          showToast("AI 추정에 실패했습니다.");
+          showToast("영양 분석에 실패했습니다.");
         }
       } finally {
         activeEstimateController = null;
@@ -1793,11 +1743,11 @@
       activeEstimateController = new AbortController();
       setEstimateButtonsState("recommend");
       setRecommendStatus(
-        `남은 ${remKcal} kcal · 탄 ${remCarb}g · 단 ${remProtein}g · 지 ${remFat}g 기준으로 AI가 식단을 짜는 중입니다... 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.`
+        `남은 ${remKcal} kcal · 탄 ${remCarb}g · 단 ${remProtein}g · 지 ${remFat}g 기준으로 맞춤 식단을 구성하는 중입니다... 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.`
       );
 
       try {
-        const res = await fetch(RECOMMEND_AI_ENDPOINT, {
+        const res = await fetch(RECOMMEND_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1820,23 +1770,23 @@
 
         const data = await res.json();
         if (!res.ok || !Array.isArray(data.recommendations) || !data.recommendations.length) {
-          throw new Error(data.error || "AI 추천 응답이 올바르지 않습니다.");
+          throw new Error(data.error || "추천 응답이 올바르지 않습니다.");
         }
 
         aiRecommendations = data.recommendations;
         renderRecommendationCards();
         setRecommendStatus(
-          `<strong>AI 맞춤 추천 완료</strong> (${data.category || "전체"} · 남은 ${remKcal} kcal · 탄 ${remCarb}g / 단 ${remProtein}g / 지 ${remFat}g 반영)`
+          `<strong>맞춤 식단 추천 완료</strong> (${data.category || "전체"} · 남은 ${remKcal} kcal · 탄 ${remCarb}g / 단 ${remProtein}g / 지 ${remFat}g 반영)`
         );
-        showToast("현황 기반 AI 식단 추천이 업데이트되었습니다.");
+        showToast("현황 기반 맞춤 식단이 업데이트되었습니다.");
       } catch (err) {
         if (err.name === "AbortError") {
-          setRecommendStatus("AI 추천을 사용자가 중지했습니다. 기존 추천 목록을 유지합니다.");
-          showToast("AI 추천이 중지되었습니다.");
+          setRecommendStatus("맞춤 식단 추천을 사용자가 중지했습니다. 기존 추천 목록을 유지합니다.");
+          showToast("식단 추천이 중지되었습니다.");
         } else {
-          setRecommendStatus(`AI 추천 오류(${err.message})로 기본 추천 식단을 보여드립니다.`);
+          setRecommendStatus(`추천 오류(${err.message})로 기본 식단을 보여드립니다.`);
           renderRecommendationCards();
-          showToast("AI 추천을 불러오지 못해 기본 추천을 표시합니다.");
+          showToast("맞춤 식단을 불러오지 못해 기본 추천을 표시합니다.");
         }
       } finally {
         activeEstimateController = null;
@@ -2092,7 +2042,7 @@
 
     function renderMeals() {
       document.getElementById("dbCountText").textContent =
-        `기본 ${FOOD_DB.length} · 공유 ${sharedFoodDB.length} · 내DB ${customFoodDB.length}`;
+        `기본 ${FOOD_DB.length} · 내 DB ${customFoodDB.length}`;
       const list = document.getElementById("mealList");
       if (!state.meals.length) {
         list.innerHTML = `<div class="empty-msg">오늘 기록된 식사가 없습니다. (0)</div>`;
@@ -2148,7 +2098,7 @@
         });
       });
 
-      const combined = [...sharedFoodDB, ...customFoodDB, ...FOOD_DB];
+      const combined = [...customFoodDB, ...FOOD_DB];
       const dl = document.getElementById("foodDatalist");
       dl.innerHTML = combined
         .map((f) => `<option value="${f.keywords[0]}">${f.label} (${f.kcal}kcal)</option>`)
@@ -2275,7 +2225,6 @@
       });
 
       document.getElementById("aiRecommendBtn").addEventListener("click", handleAIRecommend);
-      document.getElementById("autoCalcBtn").addEventListener("click", handleAutoFillFromDB);
       document.getElementById("aiEstimateBtn").addEventListener("click", handleAIEstimate);
       document.getElementById("photoEstimateBtn").addEventListener("click", () => {
         if (activeEstimateKind === "photo") {
@@ -2344,7 +2293,6 @@
     renderPresetsAndDatalist();
     bindEvents();
     renderAll();
-    syncSharedFoodDBFromServer();
 
     setInterval(() => {
       if (!state.isRunning || state.secondsRemaining <= 0) return;
