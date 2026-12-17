@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const MODEL_ID = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+const MODEL_ID = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const SHARED_DB_PATH = path.join(__dirname, "shared-food-db.json");
 
 app.use((req, res, next) => {
@@ -67,6 +67,14 @@ async function saveToSharedFoodDB(entry) {
   await writeSharedFoodDB(current);
 }
 
+function parseJsonObject(text) {
+  const cleaned = String(text || "")
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 async function callGemini(parts) {
   if (!GEMINI_API_KEY) {
     const err = new Error("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.");
@@ -96,7 +104,7 @@ async function callGemini(parts) {
 
   const data = await response.json();
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  return JSON.parse(rawText);
+  return parseJsonObject(rawText);
 }
 
 app.get("/api/food-db", async (req, res) => {
