@@ -298,7 +298,59 @@ app.post("/api/estimate-from-image", async (req, res) => {
     return res.status(err.statusCode || 500).json({ error: `이미지 분석 오류: ${err.message}` });
   }
 });
+app.post("/api/recommend-meals", async (req, res) => {
+  const {
+    remainingKcal = 0,
+    remainingCarb = 0,
+    remainingProtein = 0,
+    remainingFat = 0,
+    perMealKcal = 0,
+    perMealCarb = 0,
+    perMealProtein = 0,
+    perMealFat = 0,
+    remainingMeals = 1,
+    goalLabel = "체지방 감량",
+    phase = "eating",
+    recentMeals = []
+  } = req.body || {};
 
+  try {
+    const mealSummary = Array.isArray(recentMeals) && recentMeals.length
+      ? recentMeals.slice(0, 5).map((m) => `${m.name}(${m.kcal}kcal)`).join(", ")
+      : "없음";
+
+    const prompt = [
+      "당신은 한국 식단 및 간헐적 단식 코치입니다.",
+      "사용자의 오늘 남은 칼로리·탄단지와 남은 끼니 수, 목표를 바탕으로 다음 식사 추천 3가지를 작성하세요.",
+      `목표: ${goalLabel}, 현재 구간: ${phase === "fasting" ? "공복" : "식사 가능"}, 남은 끼니: ${remainingMeals}끼`,
+      `오늘 남은 영양소: ${remainingKcal}kcal, 탄 ${remainingCarb}g, 단 ${remainingProtein}g, 지 ${remainingFat}g`,
+      `한 끼 권장 기준: 약 ${perMealKcal}kcal, 탄 ${perMealCarb}g, 단 ${perMealProtein}g, 지 ${perMealFat}g`,
+      `오늘 먹은 메뉴: ${mealSummary}`,
+      '반드시 JSON만 반환하세요: {"recommendations":[{"title":"메뉴명","tag":"짧은태그","kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"reason":"남은 영양소 기반 1문장 이유"}]}'
+    ].join("\n");
+
+    const parsed = await callGemini([{ text: prompt }]);
+    const list = Array.isArray(parsed?.recommendations) ? parsed.recommendations.slice(0, 3) : [];
+    if (!list.length) {
+      throw new Error("추천 목록이 비어 있습니다.");
+    }
+
+    const normalized = list.map((item, idx) => ({
+      id: `ai-rec-${Date.now()}-${idx}`,
+      title: String(item.title || "균형 맞춤 식단").slice(0, 90),
+      tag: String(item.tag || "AI 추천").slice(0, 20),
+      kcal: Math.max(50, Math.round(Number(item.kcal) || perMealKcal || 450)),
+      carb: Math.max(0, Math.round((Number(item.carb) || 0) * 10) / 10),
+      protein: Math.max(0, Math.round((Number(item.protein) || 0) * 10) / 10),
+      fat: Math.max(0, Math.round((Number(item.fat) || 0) * 10) / 10),
+      reason: String(item.reason || "현재 남은 칼로리와 탄단지 균형을 고려한 추천입니다.").slice(0, 150)
+    }));
+
+    return res.json({ recommendations: normalized });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: `AI 식단 추천 오류: ${err.message}` });
+  }
+});
 app.listen(PORT, () => {
   console.log(`단식·식단 코치 서버 실행 중: http://localhost:${PORT}`);
 });
