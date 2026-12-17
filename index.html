@@ -215,7 +215,6 @@
       border-radius: 8px;
     }
 
-    /* 타이머 디자인 1: 클래식 카드 */
     .timer-box {
       background: var(--card-sub);
       border: 1px solid var(--line);
@@ -258,7 +257,6 @@
       background: #e11d48;
     }
 
-    /* 타이머 디자인 2: 원형 링 게이지 */
     .ring-wrap {
       display: none;
       flex-direction: column;
@@ -309,7 +307,6 @@
       margin: 2px 0;
     }
 
-    /* 타이머 디자인 3: 네온 미니멀 */
     .timer-box.skin-ring .classic-only {
       display: none;
     }
@@ -610,7 +607,7 @@
       background: var(--card);
       border-top: 1px solid var(--line);
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       height: calc(var(--nav-h) + env(safe-area-inset-bottom));
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
       z-index: 100;
@@ -759,14 +756,14 @@
             <button type="button" class="btn-sm" data-splits="2">2끼로 나눔</button>
           </div>
         </div>
-        <p class="meal-detail" style="margin:0;">선택한 횟수에 맞춰 <strong>현황</strong> 탭과 <strong>추천</strong> 탭이 자동 계산됩니다.</p>
+        <p class="meal-detail" style="margin:0;">선택한 횟수에 맞춰 <strong>현황·추천</strong> 탭의 한 끼 기준과 AI 추천이 계산됩니다.</p>
       </div>
     </section>
 
     <section class="tab-panel" id="tab-goal">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">내 목표 칼로리·탄단지</h2>
+          <h2 class="card-title">내 신체 정보 · 유지 목표</h2>
           <span class="badge badge-info" id="goalBadge">체지방 감량</span>
         </div>
 
@@ -819,13 +816,14 @@
             <div class="num" id="tdeeVal">0 kcal</div>
           </div>
           <div>
-            <div class="lbl">산출 목표</div>
+            <div class="lbl">유지 목표</div>
             <div class="num" id="calcTargetVal" style="color:var(--primary);">0 kcal</div>
           </div>
         </div>
 
-        <p class="meal-detail" id="calcMacroPreview" style="margin:0 0 10px;text-align:center;">탄수화물 0g · 단백질 0g · 지방 0g</p>
-        <button type="button" class="btn-primary" id="applyGoalBtn" style="width:100%;">이 목표치로 오늘 기준 적용</button>
+        <p class="meal-detail" id="calcMacroPreview" style="margin:0;text-align:center;">
+          탄수화물 0g · 단백질 0g · 지방 0g (입력값이 자동 저장되어 계속 유지됩니다)
+        </p>
       </div>
     </section>
 
@@ -887,13 +885,14 @@
           <div class="meal-detail" id="perMealText" style="color:var(--text);">계산 중...</div>
         </div>
       </div>
-    </section>
 
-    <section class="tab-panel" id="tab-rec">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">다음 식사 맞춤 추천</h2>
-          <span class="meal-detail">부족 영양소 반영</span>
+          <h2 class="card-title">현황 기반 AI 다음 식사 추천</h2>
+          <button type="button" class="btn-sm btn-ai" id="aiRecommendBtn">🤖 AI 맞춤 추천</button>
+        </div>
+        <div class="helper-box" id="recommendStatusBox">
+          현재 남은 칼로리·탄단지를 기준으로 AI가 다음 식사를 추천합니다. 오래 걸리면 <strong>⏹ 추천 중지</strong>를 눌러 멈출 수 있습니다.
         </div>
         <div class="rec-grid" id="recommendationsGrid"></div>
       </div>
@@ -984,11 +983,7 @@
     </button>
     <button type="button" class="nav-btn" data-tab="status">
       <span class="icon">📊</span>
-      <span>현황</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="rec">
-      <span class="icon">🥗</span>
-      <span>추천</span>
+      <span>현황·추천</span>
     </button>
     <button type="button" class="nav-btn" data-tab="meals">
       <span class="icon">📝</span>
@@ -1003,6 +998,7 @@
     const API_PATHS = {
       estimateNutrition: "/api/estimate-nutrition",
       estimateFromImage: "/api/estimate-from-image",
+      recommendMeals: "/api/recommend-meals",
       foodDb: "/api/food-db"
     };
 
@@ -1010,8 +1006,11 @@
 
     const AI_PROXY_ENDPOINT = apiUrl(API_PATHS.estimateNutrition);
     const IMAGE_AI_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
+    const RECOMMEND_AI_ENDPOINT = apiUrl(API_PATHS.recommendMeals);
     const SHARED_DB_ENDPOINT = apiUrl(API_PATHS.foodDb);
-    const STORAGE_KEY = "if_nutrition_coach_v2";
+
+    const STORAGE_KEY = "if_nutrition_coach_v3";
+    const PROFILE_PERSIST_KEY = "if_persistent_profile_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
     const FAVORITES_KEY = "if_favorite_meals_v1";
 
@@ -1045,38 +1044,24 @@
       { name: "계란 3알 & 그릭요거트·견과류", kcal: 430, carb: 14, protein: 28, fat: 28 }
     ];
 
-    const MEAL_TEMPLATES = [
+    const FALLBACK_RECOMMENDATIONS = [
       {
-        id: "high-protein-lean",
+        id: "fb-protein",
         title: "수비드 닭가슴살 + 채소 듬뿍 + 현미밥 120g",
         kcal: 520, carb: 48, protein: 48, fat: 12,
         focus: "protein", tag: "고단백·클린",
         reason: "단백질을 빠르게 채우면서 지방과 정제 탄수화물을 절제해 체성분 관리에 유리합니다."
       },
       {
-        id: "balanced-bowl",
-        title: "구운 연어 + 퀴노아/잡곡밥 + 아보카도 1/3개",
+        id: "fb-balanced",
+        title: "구운 연어 + 잡곡밥 + 아보카도 1/3개",
         kcal: 640, carb: 56, protein: 38, fat: 27,
         focus: "balanced", tag: "오메가3·균형식",
         reason: "단백질과 양질의 지방·복합탄수화물을 고루 담아 포만감을 오래 유지합니다."
       },
       {
-        id: "carb-refill",
-        title: "소고기 우둔살 구이 + 고구마 180g + 시금치나물",
-        kcal: 610, carb: 64, protein: 42, fat: 18,
-        focus: "carb", tag: "탄수화물 보충",
-        reason: "남은 탄수화물 여력을 활용해 활동 에너지와 글리코겐 회복을 돕습니다."
-      },
-      {
-        id: "fat-satiety",
-        title: "두부·계란 스크램블 + 올리브오일 드레싱 샐러드",
-        kcal: 450, carb: 16, protein: 30, fat: 28,
-        focus: "fat", tag: "저탄수·포만감",
-        reason: "탄수화물 비중은 낮추고 단백질·건강한 지방으로 단식 전 포만감을 높입니다."
-      },
-      {
-        id: "light-finish",
-        title: "그릭요거트 무가당 200g + 프로틴/치아씨드 한 스푼",
+        id: "fb-light",
+        title: "무가당 그릭요거트 200g + 프로틴 한 스푼",
         kcal: 290, carb: 15, protein: 28, fat: 11,
         focus: "light", tag: "가벼운 마무리",
         reason: "남은 열량이 적거나 식사 시간 마감이 가까울 때 위장 부담 없이 단백질을 보충합니다."
@@ -1103,11 +1088,70 @@
       }
     }
 
+    function computeTargetsFromProfile(profile) {
+      const w = Math.max(35, Number(profile.weightKg) || 70);
+      const h = Math.max(120, Number(profile.heightCm) || 170);
+      const a = Math.max(14, Number(profile.age) || 30);
+      const factor = Number(profile.activityFactor) || 1.375;
+      const goalCfg = GOAL_CONFIG[profile.goal] || GOAL_CONFIG.cut;
+
+      const sexOffset = profile.gender === "female" ? -161 : 5;
+      const bmr = Math.round(10 * w + 6.25 * h - 5 * a + sexOffset);
+      const tdee = Math.round(bmr * factor);
+      const targetKcal = Math.max(1200, tdee + goalCfg.delta);
+
+      return {
+        bmr, tdee, targetKcal,
+        carbG: Math.round((targetKcal * goalCfg.ratios.carb) / 4),
+        proteinG: Math.round((targetKcal * goalCfg.ratios.protein) / 4),
+        fatG: Math.round((targetKcal * goalCfg.ratios.fat) / 9)
+      };
+    }
+
+    function loadPersistentProfile() {
+      const fallbackProfile = {
+        gender: "male", age: 32, heightCm: 174, weightKg: 74, activityFactor: 1.55, goal: "cut"
+      };
+      try {
+        const raw = localStorage.getItem(PROFILE_PERSIST_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        const profile = { ...fallbackProfile, ...parsed };
+        const calc = computeTargetsFromProfile(profile);
+        return {
+          profile,
+          targets: {
+            kcal: calc.targetKcal,
+            carbG: calc.carbG,
+            proteinG: calc.proteinG,
+            fatG: calc.fatG
+          }
+        };
+      } catch {
+        const calc = computeTargetsFromProfile(fallbackProfile);
+        return {
+          profile: fallbackProfile,
+          targets: {
+            kcal: calc.targetKcal,
+            carbG: calc.carbG,
+            proteinG: calc.proteinG,
+            fatG: calc.fatG
+          }
+        };
+      }
+    }
+
+    function savePersistentProfile(profile) {
+      try {
+        localStorage.setItem(PROFILE_PERSIST_KEY, JSON.stringify(profile));
+      } catch {}
+    }
+
     let customFoodDB = loadCustomFoodDB();
     let sharedFoodDB = [];
     let favoriteMeals = loadFavorites();
+    let aiRecommendations = [...FALLBACK_RECOMMENDATIONS];
     let activeEstimateController = null;
-    let activeEstimateKind = null;
+    let activeEstimateKind = null; // "name" | "photo" | "recommend"
 
     function saveCustomFoodDB() {
       try { localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customFoodDB)); } catch {}
@@ -1218,31 +1262,8 @@
       );
     }
 
-    function computeTargetsFromProfile(profile) {
-      const w = Math.max(35, Number(profile.weightKg) || 70);
-      const h = Math.max(120, Number(profile.heightCm) || 170);
-      const a = Math.max(14, Number(profile.age) || 30);
-      const factor = Number(profile.activityFactor) || 1.375;
-      const goalCfg = GOAL_CONFIG[profile.goal] || GOAL_CONFIG.cut;
-
-      const sexOffset = profile.gender === "female" ? -161 : 5;
-      const bmr = Math.round(10 * w + 6.25 * h - 5 * a + sexOffset);
-      const tdee = Math.round(bmr * factor);
-      const targetKcal = Math.max(1200, tdee + goalCfg.delta);
-
-      return {
-        bmr, tdee, targetKcal,
-        carbG: Math.round((targetKcal * goalCfg.ratios.carb) / 4),
-        proteinG: Math.round((targetKcal * goalCfg.ratios.protein) / 4),
-        fatG: Math.round((targetKcal * goalCfg.ratios.fat) / 9)
-      };
-    }
-
     function defaultState() {
-      const profile = {
-        gender: "male", age: 32, heightCm: 174, weightKg: 74, activityFactor: 1.55, goal: "cut"
-      };
-      const initTargets = computeTargetsFromProfile(profile);
+      const persisted = loadPersistentProfile();
       return {
         theme: "light",
         timerSkin: "classic",
@@ -1252,23 +1273,21 @@
         isRunning: false,
         alarmEnabled: true,
         remainingMeals: 1,
-        profile,
-        targets: {
-          kcal: initTargets.targetKcal,
-          carbG: initTargets.carbG,
-          proteinG: initTargets.proteinG,
-          fatG: initTargets.fatG
-        },
+        profile: persisted.profile,
+        targets: persisted.targets,
         meals: []
       };
     }
 
     function loadState() {
+      const persisted = loadPersistentProfile();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
         const base = defaultState();
+        const mergedProfile = { ...base.profile, ...(parsed.profile || {}), ...persisted.profile };
+        const calc = computeTargetsFromProfile(mergedProfile);
         return {
           ...base,
           ...parsed,
@@ -1276,8 +1295,13 @@
           timerSkin: ["classic", "ring", "neon"].includes(parsed.timerSkin) ? parsed.timerSkin : "classic",
           isRunning: typeof parsed.isRunning === "boolean" ? parsed.isRunning : false,
           alarmEnabled: typeof parsed.alarmEnabled === "boolean" ? parsed.alarmEnabled : true,
-          profile: { ...base.profile, ...(parsed.profile || {}) },
-          targets: { ...base.targets, ...(parsed.targets || {}) },
+          profile: mergedProfile,
+          targets: {
+            kcal: calc.targetKcal,
+            carbG: calc.carbG,
+            proteinG: calc.proteinG,
+            fatG: calc.fatG
+          },
           meals: Array.isArray(parsed.meals) ? parsed.meals : []
         };
       } catch {
@@ -1371,6 +1395,10 @@
       document.getElementById("estimateStatusBox").innerHTML = msg;
     }
 
+    function setRecommendStatus(msg) {
+      document.getElementById("recommendStatusBox").innerHTML = msg;
+    }
+
     function fillNutritionInputs({ kcal, carb, protein, fat }, mult = 1) {
       const r1 = (v) => Math.max(0, Math.round((Number(v) || 0) * mult * 10) / 10);
       document.getElementById("mealKcalInput").value = Math.max(1, Math.round((Number(kcal) || 0) * mult));
@@ -1390,9 +1418,11 @@
       const aiBtn = document.getElementById("aiEstimateBtn");
       const photoBtn = document.getElementById("photoEstimateBtn");
       const autoBtn = document.getElementById("autoCalcBtn");
+      const recBtn = document.getElementById("aiRecommendBtn");
 
       aiBtn.classList.remove("btn-stop");
       photoBtn.classList.remove("btn-stop");
+      recBtn.classList.remove("btn-stop");
 
       if (mode === "idle") {
         aiBtn.disabled = false;
@@ -1400,6 +1430,8 @@
         photoBtn.disabled = false;
         photoBtn.textContent = "📷 사진으로 인식";
         autoBtn.disabled = false;
+        recBtn.disabled = false;
+        recBtn.textContent = "🤖 AI 맞춤 추천";
       } else if (mode === "name") {
         aiBtn.disabled = false;
         aiBtn.textContent = "⏹ 추정 중지";
@@ -1407,6 +1439,7 @@
         photoBtn.disabled = true;
         photoBtn.textContent = "📷 사진으로 인식";
         autoBtn.disabled = true;
+        recBtn.disabled = true;
       } else if (mode === "photo") {
         aiBtn.disabled = true;
         aiBtn.textContent = "AI 이름 추정";
@@ -1414,6 +1447,14 @@
         photoBtn.textContent = "⏹ 분석 중지";
         photoBtn.classList.add("btn-stop");
         autoBtn.disabled = true;
+        recBtn.disabled = true;
+      } else if (mode === "recommend") {
+        aiBtn.disabled = true;
+        photoBtn.disabled = true;
+        autoBtn.disabled = true;
+        recBtn.disabled = false;
+        recBtn.textContent = "⏹ 추천 중지";
+        recBtn.classList.add("btn-stop");
       }
     }
 
@@ -1615,6 +1656,81 @@
       }
     }
 
+    async function handleAIRecommend() {
+      if (activeEstimateKind === "recommend") {
+        cancelActiveEstimate();
+        return;
+      }
+      if (activeEstimateKind) return;
+
+      const consumed = getConsumedTotals();
+      const t = state.targets;
+      const splits = Math.max(1, Number(state.remainingMeals) || 1);
+      const remKcal = Math.round(t.kcal - consumed.kcal);
+      const remCarb = Math.round((t.carbG - consumed.carb) * 10) / 10;
+      const remProtein = Math.round((t.proteinG - consumed.protein) * 10) / 10;
+      const remFat = Math.round((t.fatG - consumed.fat) * 10) / 10;
+
+      const perMealKcal = Math.max(0, Math.round(remKcal / splits));
+      const perMealCarb = Math.max(0, Math.round((remCarb / splits) * 10) / 10);
+      const perMealProtein = Math.max(0, Math.round((remProtein / splits) * 10) / 10);
+      const perMealFat = Math.max(0, Math.round((remFat / splits) * 10) / 10);
+
+      activeEstimateKind = "recommend";
+      activeEstimateController = new AbortController();
+      setEstimateButtonsState("recommend");
+      setRecommendStatus(
+        `남은 ${remKcal} kcal · 탄 ${remCarb}g · 단 ${remProtein}g · 지 ${remFat}g 기준으로 AI가 식단을 짜는 중입니다... 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.`
+      );
+
+      try {
+        const res = await fetch(RECOMMEND_AI_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            remainingKcal: remKcal,
+            remainingCarb: remCarb,
+            remainingProtein: remProtein,
+            remainingFat: remFat,
+            perMealKcal,
+            perMealCarb,
+            perMealProtein,
+            perMealFat,
+            remainingMeals: splits,
+            goalLabel: (GOAL_CONFIG[state.profile.goal] || GOAL_CONFIG.cut).label,
+            phase: state.phase,
+            recentMeals: state.meals.slice(0, 5)
+          }),
+          signal: activeEstimateController.signal
+        });
+
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data.recommendations) || !data.recommendations.length) {
+          throw new Error(data.error || "AI 추천 응답이 올바르지 않습니다.");
+        }
+
+        aiRecommendations = data.recommendations;
+        renderRecommendationCards();
+        setRecommendStatus(
+          `<strong>AI 맞춤 추천 완료</strong> (남은 ${remKcal} kcal · 탄 ${remCarb}g / 단 ${remProtein}g / 지 ${remFat}g 반영)`
+        );
+        showToast("현황 기반 AI 식단 추천이 업데이트되었습니다.");
+      } catch (err) {
+        if (err.name === "AbortError") {
+          setRecommendStatus("AI 추천을 사용자가 중지했습니다. 기존 추천 목록을 유지합니다.");
+          showToast("AI 추천이 중지되었습니다.");
+        } else {
+          setRecommendStatus(`AI 추천 오류(${err.message})로 기본 추천 식단을 보여드립니다.`);
+          renderRecommendationCards();
+          showToast("AI 추천을 불러오지 못해 기본 추천을 표시합니다.");
+        }
+      } finally {
+        activeEstimateController = null;
+        activeEstimateKind = null;
+        setEstimateButtonsState("idle");
+      }
+    }
+
     function switchTab(tabName) {
       document.querySelectorAll(".tab-panel").forEach((panel) => {
         panel.classList.toggle("active", panel.id === `tab-${tabName}`);
@@ -1727,7 +1843,25 @@
       document.getElementById("tdeeVal").textContent = `${calc.tdee.toLocaleString()} kcal`;
       document.getElementById("calcTargetVal").textContent = `${calc.targetKcal.toLocaleString()} kcal`;
       document.getElementById("calcMacroPreview").textContent =
-        `탄수화물 ${calc.carbG}g · 단백질 ${calc.proteinG}g · 지방 ${calc.fatG}g`;
+        `탄수화물 ${calc.carbG}g · 단백질 ${calc.proteinG}g · 지방 ${calc.fatG}g (자동 유지 중)`;
+    }
+
+    function persistProfileChanges({ notify = false } = {}) {
+      const calc = computeTargetsFromProfile(state.profile);
+      state.targets = {
+        kcal: calc.targetKcal,
+        carbG: calc.carbG,
+        proteinG: calc.proteinG,
+        fatG: calc.fatG
+      };
+      savePersistentProfile(state.profile);
+      saveState();
+      renderProfileCalculator();
+      renderTimer();
+      renderNutritionStatus();
+      if (notify) {
+        showToast(`신체 정보·목표(${calc.targetKcal.toLocaleString()} kcal)가 저장되어 계속 유지됩니다.`);
+      }
     }
 
     function getConsumedTotals() {
@@ -1743,7 +1877,38 @@
       );
     }
 
-    function renderNutritionAndRecommendations() {
+    function renderRecommendationCards() {
+      const grid = document.getElementById("recommendationsGrid");
+      grid.innerHTML = aiRecommendations
+        .map(
+          (rec, idx) => `
+          <article class="rec-card ${idx === 0 ? "top-pick" : ""}">
+            <div>
+              <span class="badge ${idx === 0 ? "badge-eat" : "badge-info"}">${idx === 0 ? "추천 1순위 · " : ""}${rec.tag}</span>
+              <h3 class="rec-title">${rec.title}</h3>
+              <p class="rec-reason">${rec.reason}</p>
+            </div>
+            <div class="rec-macros">${rec.kcal} kcal · 탄 ${rec.carb}g · 단 ${rec.protein}g · 지 ${rec.fat}g</div>
+            <button type="button" class="btn-primary btn-sm" style="width:100%;" data-rec-id="${rec.id}">
+              이 식단으로 기록하기
+            </button>
+          </article>
+        `
+        )
+        .join("");
+
+      grid.querySelectorAll("button[data-rec-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosen = aiRecommendations.find((m) => m.id === btn.dataset.recId);
+          if (!chosen) return;
+          addMealRecord({
+            name: chosen.title, kcal: chosen.kcal, carb: chosen.carb, protein: chosen.protein, fat: chosen.fat
+          });
+        });
+      });
+    }
+
+    function renderNutritionStatus() {
       const consumed = getConsumedTotals();
       const t = state.targets;
 
@@ -1779,60 +1944,18 @@
       const carbDefRatio = t.carbG > 0 ? remCarb / t.carbG : 0;
       const fatDefRatio = t.fatG > 0 ? remFat / t.fatG : 0;
 
-      let focusKey = "balanced";
       let focusLabel = "균형 맞춤";
-
       if (remKcal <= 350 || (state.phase === "eating" && state.secondsRemaining > 0 && state.secondsRemaining <= 3600)) {
-        focusKey = "light"; focusLabel = "가벼운 마무리";
+        focusLabel = "가벼운 마무리";
       } else if (proteinDefRatio >= Math.max(carbDefRatio, fatDefRatio) && proteinDefRatio > 0.2) {
-        focusKey = "protein"; focusLabel = "단백질 우선";
+        focusLabel = "단백질 우선";
       } else if (carbDefRatio >= fatDefRatio && carbDefRatio > 0.25) {
-        focusKey = "carb"; focusLabel = "탄수화물 우선";
+        focusLabel = "탄수화물 우선";
       } else if (fatDefRatio > 0.25) {
-        focusKey = "fat"; focusLabel = "지방·포만감 우선";
+        focusLabel = "지방·포만감 우선";
       }
 
       document.getElementById("deficitFocusBadge").textContent = focusLabel;
-
-      const ranked = [...MEAL_TEMPLATES]
-        .map((item) => {
-          let score = 0;
-          if (item.focus === focusKey) score += 100;
-          if (item.focus === "balanced") score += 30;
-          score -= Math.abs(item.kcal - (perKcal || 450)) * 0.05;
-          return { ...item, score };
-        })
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 3);
-
-      const grid = document.getElementById("recommendationsGrid");
-      grid.innerHTML = ranked
-        .map(
-          (rec, idx) => `
-          <article class="rec-card ${idx === 0 ? "top-pick" : ""}">
-            <div>
-              <span class="badge ${idx === 0 ? "badge-eat" : "badge-info"}">${idx === 0 ? "추천 1순위 · " : ""}${rec.tag}</span>
-              <h3 class="rec-title">${rec.title}</h3>
-              <p class="rec-reason">${rec.reason}</p>
-            </div>
-            <div class="rec-macros">${rec.kcal} kcal · 탄 ${rec.carb}g · 단 ${rec.protein}g · 지 ${rec.fat}g</div>
-            <button type="button" class="btn-primary btn-sm" style="width:100%;" data-rec-id="${rec.id}">
-              이 식단으로 기록하기
-            </button>
-          </article>
-        `
-        )
-        .join("");
-
-      grid.querySelectorAll("button[data-rec-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const chosen = MEAL_TEMPLATES.find((m) => m.id === btn.dataset.recId);
-          if (!chosen) return;
-          addMealRecord({
-            name: chosen.title, kcal: chosen.kcal, carb: chosen.carb, protein: chosen.protein, fat: chosen.fat
-          });
-        });
-      });
     }
 
     function addMealRecord({ name, kcal, carb, protein, fat }) {
@@ -1849,7 +1972,7 @@
       });
       saveState();
       renderMeals();
-      renderNutritionAndRecommendations();
+      renderNutritionStatus();
       showToast(`'${name}' 기록 완료`);
     }
 
@@ -1892,7 +2015,7 @@
           state.meals = state.meals.filter((m) => m.id !== btn.dataset.delId);
           saveState();
           renderMeals();
-          renderNutritionAndRecommendations();
+          renderNutritionStatus();
           showToast("식사 기록 삭제됨");
         });
       });
@@ -1961,7 +2084,7 @@
         state.isRunning = true;
         saveState();
         renderTimer();
-        renderNutritionAndRecommendations();
+        renderNutritionStatus();
         showToast(state.phase === "fasting" ? "공복 타이머 시작" : "식사 타이머 시작");
       });
 
@@ -2009,7 +2132,7 @@
           state.remainingMeals = Number(btn.dataset.splits);
           saveState();
           renderTimer();
-          renderNutritionAndRecommendations();
+          renderNutritionStatus();
         });
       });
 
@@ -2021,22 +2144,11 @@
           state.profile.weightKg = Number(document.getElementById("weightInput").value) || 70;
           state.profile.activityFactor = Number(document.getElementById("activityInput").value) || 1.375;
           state.profile.goal = document.getElementById("goalInput").value;
-          saveState();
-          renderProfileCalculator();
+          persistProfileChanges({ notify: true });
         });
       });
 
-      document.getElementById("applyGoalBtn").addEventListener("click", () => {
-        const calc = computeTargetsFromProfile(state.profile);
-        state.targets = {
-          kcal: calc.targetKcal, carbG: calc.carbG, proteinG: calc.proteinG, fatG: calc.fatG
-        };
-        saveState();
-        renderTimer();
-        renderNutritionAndRecommendations();
-        showToast(`목표 ${calc.targetKcal.toLocaleString()} kcal 적용`);
-      });
-
+      document.getElementById("aiRecommendBtn").addEventListener("click", handleAIRecommend);
       document.getElementById("autoCalcBtn").addEventListener("click", handleAutoFillFromDB);
       document.getElementById("aiEstimateBtn").addEventListener("click", handleAIEstimate);
       document.getElementById("photoEstimateBtn").addEventListener("click", () => {
@@ -2070,13 +2182,22 @@
       });
 
       document.getElementById("resetAllBtn").addEventListener("click", () => {
+        const currentProfile = { ...state.profile };
         localStorage.removeItem(STORAGE_KEY);
         state = defaultState();
+        state.profile = currentProfile;
+        const calc = computeTargetsFromProfile(currentProfile);
+        state.targets = {
+          kcal: calc.targetKcal,
+          carbG: calc.carbG,
+          proteinG: calc.proteinG,
+          fatG: calc.fatG
+        };
         saveState();
         applyTheme();
         syncProfileInputs();
         renderAll();
-        showToast("타이머(00:00:00 정지) 및 식사 기록(0) 초기화 완료");
+        showToast("오늘 타이머·식사 기록 초기화 완료 (신체 정보·목표는 유지됨)");
       });
     }
 
@@ -2084,7 +2205,8 @@
       applyTheme();
       renderTimer();
       renderProfileCalculator();
-      renderNutritionAndRecommendations();
+      renderNutritionStatus();
+      renderRecommendationCards();
       renderFavorites();
       renderMeals();
     }
@@ -2104,12 +2226,12 @@
         if (state.phase === "fasting") {
           state.phase = "eating";
           state.secondsRemaining = getPhaseTotalSeconds();
-          renderNutritionAndRecommendations();
+          renderNutritionStatus();
           triggerMealTimeAlarm();
         } else {
           state.phase = "fasting";
           state.secondsRemaining = getPhaseTotalSeconds();
-          renderNutritionAndRecommendations();
+          renderNutritionStatus();
           showToast("식사 창이 종료되어 공복 타이머가 시작되었습니다.");
         }
       }
