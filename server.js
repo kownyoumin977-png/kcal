@@ -315,8 +315,28 @@ app.post("/api/recommend-meals", async (req, res) => {
     remainingMeals = 1,
     goalLabel = "체지방 감량",
     phase = "eating",
-    recentMeals = []
+    recentMeals = [],
+    category = "all"
   } = req.body || {};
+
+  const CATEGORY_GUIDE = {
+    all: "편의점, 간편식, 배달, 집밥 중에서 현재 남은 영양소와 어울리는 메뉴를 다양하게 3가지",
+    convenience: "한국 편의점(CU/GS25/세븐일레븐 등)에서 바로 사 먹을 수 있는 조합·도시락·닭가슴살·삼각김밥·음료 위주로 3가지",
+    simple: "조리 거의 없이 전자레인지·뜨거운 물로 해결하는 즉석밥·냉동식품·컵밥·밀키트 등 간편식 위주로 3가지",
+    delivery: "배달 앱으로 쉽게 시켜 먹을 수 있는 실제 외식/배달 메뉴(포케, 샐러드, 덮밥, 국밥, 찜닭, 구이 등) 위주로 3가지",
+    homecook: "집에서 직접 조리해 먹을 수 있는 현실적인 집밥·요리 레시피 메뉴 위주로 3가지"
+  };
+
+  const CATEGORY_LABEL = {
+    all: "전체",
+    convenience: "편의점",
+    simple: "간편식",
+    delivery: "배달",
+    homecook: "집밥·요리"
+  };
+
+  const selectedGuide = CATEGORY_GUIDE[category] || CATEGORY_GUIDE.all;
+  const selectedLabel = CATEGORY_LABEL[category] || "전체";
 
   try {
     const mealSummary = Array.isArray(recentMeals) && recentMeals.length
@@ -325,12 +345,13 @@ app.post("/api/recommend-meals", async (req, res) => {
 
     const prompt = [
       "당신은 한국 식단 및 간헐적 단식 코치입니다.",
-      "사용자의 오늘 남은 칼로리·탄단지와 남은 끼니 수, 목표를 바탕으로 다음 식사 추천 3가지를 작성하세요.",
+      `사용자가 선택한 식사 스타일 카테고리: "${selectedLabel}"`,
+      `추천 규칙: ${selectedGuide} 추천하세요.`,
       `목표: ${goalLabel}, 현재 구간: ${phase === "fasting" ? "공복" : "식사 가능"}, 남은 끼니: ${remainingMeals}끼`,
       `오늘 남은 영양소: ${remainingKcal}kcal, 탄 ${remainingCarb}g, 단 ${remainingProtein}g, 지 ${remainingFat}g`,
       `한 끼 권장 기준: 약 ${perMealKcal}kcal, 탄 ${perMealCarb}g, 단 ${perMealProtein}g, 지 ${perMealFat}g`,
       `오늘 먹은 메뉴: ${mealSummary}`,
-      '반드시 JSON만 반환하세요: {"recommendations":[{"title":"메뉴명","tag":"짧은태그","kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"reason":"남은 영양소 기반 1문장 이유"}]}'
+      '반드시 JSON만 반환하세요: {"recommendations":[{"title":"구체적인 메뉴명","tag":"카테고리 태그","kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"reason":"선택한 식사 스타일과 남은 영양소를 고려한 1문장 이유"}]}'
     ].join("\n");
 
     const parsed = await callGemini([{ text: prompt }], { maxOutputTokens: 600 });
@@ -342,15 +363,15 @@ app.post("/api/recommend-meals", async (req, res) => {
     const normalized = list.map((item, idx) => ({
       id: `ai-rec-${Date.now()}-${idx}`,
       title: String(item.title || "균형 맞춤 식단").slice(0, 90),
-      tag: String(item.tag || "AI 추천").slice(0, 20),
+      tag: String(item.tag || selectedLabel).slice(0, 20),
       kcal: Math.max(50, Math.round(Number(item.kcal) || perMealKcal || 450)),
       carb: Math.max(0, Math.round((Number(item.carb) || 0) * 10) / 10),
       protein: Math.max(0, Math.round((Number(item.protein) || 0) * 10) / 10),
       fat: Math.max(0, Math.round((Number(item.fat) || 0) * 10) / 10),
-      reason: String(item.reason || "현재 남은 칼로리와 탄단지 균형을 고려한 추천입니다.").slice(0, 150)
+      reason: String(item.reason || "남은 칼로리와 탄단지 균형을 고려한 추천입니다.").slice(0, 150)
     }));
 
-    return res.json({ recommendations: normalized });
+    return res.json({ recommendations: normalized, category: selectedLabel });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: `AI 식단 추천 오류: ${err.message}` });
   }
