@@ -9,8 +9,16 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const MODEL_ID = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const SHARED_DB_PATH = path.join(__dirname, "shared-food-db.json");
+
+const CANDIDATE_MODELS = [
+  process.env.GEMINI_MODEL,
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-1.5-flash",
+  "gemini-1.5-flash-8b",
+  "gemini-1.5-pro"
+].filter(Boolean);
 
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
@@ -82,29 +90,38 @@ async function callGemini(parts) {
     throw err;
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL_ID)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.1
-      }
-    })
-  });
+  let lastError = null;
 
-  if (!response.ok) {
+  for (const modelId of CANDIDATE_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.1
+        }
+      })
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      return parseJsonObject(rawText);
+    }
+
     const errText = await response.text();
-    const err = new Error(`Gemini API 오류 (${response.status}): ${errText.slice(0, 120)}`);
-    err.statusCode = 502;
-    throw err;
+    lastError = new Error(`[${modelId}] Gemini API 오류 (${response.status}): ${errText.slice(0, 120)}`);
+    lastError.statusCode = response.status === 404 ? 502 : response.status;
+
+    if (response.status !== 404) {
+      throw lastError;
+    }
   }
 
-  const data = await response.json();
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  return parseJsonObject(rawText);
+  throw lastError || new Error("사용 가능한 Gemini 모델을 찾지 못했습니다.");
 }
 
 app.get("/api/food-db", async (req, res) => {
