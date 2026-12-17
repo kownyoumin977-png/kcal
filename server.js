@@ -77,6 +77,13 @@ function parseJsonObject(text) {
   return JSON.parse(cleaned);
 }
 
+function isTextCapableModel(modelId) {
+  const lower = String(modelId || "").toLowerCase();
+  if (!lower.startsWith("gemini-")) return false;
+  const blockedTokens = ["-tts", "tts-", "imagen", "veo", "embedding", "live", "-audio", "aqa", "robotics", "computer-use"];
+  return !blockedTokens.some((token) => lower.includes(token));
+}
+
 async function getSupportedModels() {
   const now = Date.now();
   if (cachedAvailableModels && now - cachedAt < 10 * 60 * 1000) {
@@ -98,9 +105,9 @@ async function getSupportedModels() {
   const supported = models
     .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
     .map((m) => String(m.name || "").replace(/^models\//, ""))
-    .filter(Boolean);
+    .filter(isTextCapableModel);
 
-  if (process.env.GEMINI_MODEL) {
+  if (process.env.GEMINI_MODEL && isTextCapableModel(process.env.GEMINI_MODEL.trim())) {
     supported.unshift(process.env.GEMINI_MODEL.trim());
   }
 
@@ -118,7 +125,7 @@ async function callGemini(parts) {
 
   const modelCandidates = await getSupportedModels();
   if (!modelCandidates.length) {
-    const err = new Error("이 API 키로 generateContent를 지원하는 모델이 없습니다.");
+    const err = new Error("이 API 키로 텍스트 생성을 지원하는 Gemini 모델이 없습니다.");
     err.statusCode = 502;
     throw err;
   }
@@ -146,10 +153,10 @@ async function callGemini(parts) {
     }
 
     const errText = await response.text();
-    lastError = new Error(`[${modelId}] Gemini API 오류 (${response.status}): ${errText.slice(0, 140)}`);
-    lastError.statusCode = response.status;
+    lastError = new Error(`[${modelId}] Gemini API 오류 (${response.status}): ${errText.slice(0, 120)}`);
+    lastError.statusCode = response.status === 404 || response.status === 400 ? 502 : response.status;
 
-    if (response.status !== 404) {
+    if (response.status !== 404 && response.status !== 400) {
       throw lastError;
     }
   }
