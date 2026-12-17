@@ -126,7 +126,7 @@ async function getSupportedModels() {
   return cachedAvailableModels;
 }
 
-async function callGemini(parts) {
+async function callGemini(parts, { maxOutputTokens = 160 } = {}) {
   if (!GEMINI_API_KEY) {
     const err = new Error("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.");
     err.statusCode = 500;
@@ -158,7 +158,7 @@ async function callGemini(parts) {
           generationConfig: {
             responseMimeType: "application/json",
             temperature: 0,
-            maxOutputTokens: 160
+            maxOutputTokens
           }
         })
       });
@@ -225,7 +225,7 @@ app.post("/api/estimate-nutrition", async (req, res) => {
       'JSON만 출력: {"kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"note":"짧은 기준"}'
     ].join("\n");
 
-    const parsed = await callGemini([{ text: prompt }]);
+    const parsed = await callGemini([{ text: prompt }], { maxOutputTokens: 160 });
     const baseResult = {
       kcal: Number(parsed.kcal) || 0,
       carb: Number(parsed.carb) || 0,
@@ -266,15 +266,18 @@ app.post("/api/estimate-from-image", async (req, res) => {
       .filter(Boolean)
       .join("\n");
 
-    const parsed = await callGemini([
-      {
-        inlineData: {
-          mimeType,
-          data: imageBase64
-        }
-      },
-      { text: prompt }
-    ]);
+    const parsed = await callGemini(
+      [
+        {
+          inlineData: {
+            mimeType,
+            data: imageBase64
+          }
+        },
+        { text: prompt }
+      ],
+      { maxOutputTokens: 180 }
+    );
 
     const resolvedName = String(parsed.name || hintName || "사진 인식 식사").trim().slice(0, 80);
     const baseResult = {
@@ -298,6 +301,7 @@ app.post("/api/estimate-from-image", async (req, res) => {
     return res.status(err.statusCode || 500).json({ error: `이미지 분석 오류: ${err.message}` });
   }
 });
+
 app.post("/api/recommend-meals", async (req, res) => {
   const {
     remainingKcal = 0,
@@ -329,7 +333,7 @@ app.post("/api/recommend-meals", async (req, res) => {
       '반드시 JSON만 반환하세요: {"recommendations":[{"title":"메뉴명","tag":"짧은태그","kcal":숫자,"carb":숫자,"protein":숫자,"fat":숫자,"reason":"남은 영양소 기반 1문장 이유"}]}'
     ].join("\n");
 
-    const parsed = await callGemini([{ text: prompt }]);
+    const parsed = await callGemini([{ text: prompt }], { maxOutputTokens: 600 });
     const list = Array.isArray(parsed?.recommendations) ? parsed.recommendations.slice(0, 3) : [];
     if (!list.length) {
       throw new Error("추천 목록이 비어 있습니다.");
@@ -351,6 +355,7 @@ app.post("/api/recommend-meals", async (req, res) => {
     return res.status(err.statusCode || 500).json({ error: `AI 식단 추천 오류: ${err.message}` });
   }
 });
+
 app.listen(PORT, () => {
   console.log(`단식·식단 코치 서버 실행 중: http://localhost:${PORT}`);
 });
