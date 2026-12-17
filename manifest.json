@@ -1,7 +1,7 @@
 {
   "name": "단식 & 식단 코치",
   "short_name": "단식코치",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f4f6f8",
   "theme_color": "#0f766e",
