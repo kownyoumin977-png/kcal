@@ -11,14 +11,8 @@ const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const SHARED_DB_PATH = path.join(__dirname, "shared-food-db.json");
 
-const CANDIDATE_MODELS = [
-  process.env.GEMINI_MODEL,
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-1.5-flash",
-  "gemini-1.5-flash-8b",
-  "gemini-1.5-pro"
-].filter(Boolean);
+let cachedAvailableModels = null;
+let cachedAt = 0;
 
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
@@ -83,6 +77,38 @@ function parseJsonObject(text) {
   return JSON.parse(cleaned);
 }
 
+async function getSupportedModels() {
+  const now = Date.now();
+  if (cachedAvailableModels && now - cachedAt < 10 * 60 * 1000) {
+    return cachedAvailableModels;
+  }
+
+  const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const res = await fetch(listUrl);
+  if (!res.ok) {
+    const errText = await res.text();
+    const err = new Error(`모델 목록 조회 실패 (${res.status}): ${errText.slice(0, 140)}`);
+    err.statusCode = res.status;
+    throw err;
+  }
+
+  const data = await res.json();
+  const models = Array.isArray(data.models) ? data.models : [];
+
+  const supported = models
+    .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+    .map((m) => String(m.name || "").replace(/^models\//, ""))
+    .filter(Boolean);
+
+  if (process.env.GEMINI_MODEL) {
+    supported.unshift(process.env.GEMINI_MODEL.trim());
+  }
+
+  cachedAvailableModels = [...new Set(supported)];
+  cachedAt = now;
+  return cachedAvailableModels;
+}
+
 async function callGemini(parts) {
   if (!GEMINI_API_KEY) {
     const err = new Error("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.");
@@ -90,9 +116,16 @@ async function callGemini(parts) {
     throw err;
   }
 
+  const modelCandidates = await getSupportedModels();
+  if (!modelCandidates.length) {
+    const err = new Error("이 API 키로 generateContent를 지원하는 모델이 없습니다.");
+    err.statusCode = 502;
+    throw err;
+  }
+
   let lastError = null;
 
-  for (const modelId of CANDIDATE_MODELS) {
+  for (const modelId of modelCandidates) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
     const response = await fetch(url, {
       method: "POST",
@@ -113,15 +146,15 @@ async function callGemini(parts) {
     }
 
     const errText = await response.text();
-    lastError = new Error(`[${modelId}] Gemini API 오류 (${response.status}): ${errText.slice(0, 120)}`);
-    lastError.statusCode = response.status === 404 ? 502 : response.status;
+    lastError = new Error(`[${modelId}] Gemini API 오류 (${response.status}): ${errText.slice(0, 140)}`);
+    lastError.statusCode = response.status;
 
     if (response.status !== 404) {
       throw lastError;
     }
   }
 
-  throw lastError || new Error("사용 가능한 Gemini 모델을 찾지 못했습니다.");
+  throw lastError || new Error("사용 가능한 Gemini 모델 호출에 실패했습니다.");
 }
 
 app.get("/api/food-db", async (req, res) => {
