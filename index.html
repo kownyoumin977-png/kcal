@@ -835,9 +835,19 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const AI_PROXY_ENDPOINT = "/api/estimate-nutrition";
-    const IMAGE_AI_ENDPOINT = "/api/estimate-from-image";
-    const SHARED_DB_ENDPOINT = "/api/food-db";
+    // Render 백엔드 서버 주소 (슬래시 없이 입력)
+    const SERVER_BASE_URL = "https://kcal-2xkv.onrender.com";
+    const API_PATHS = {
+      estimateNutrition: "/api/estimate-nutrition",
+      estimateFromImage: "/api/estimate-from-image",
+      foodDb: "/api/food-db"
+    };
+
+    const apiUrl = (path) => `${SERVER_BASE_URL.replace(/\/+$/, "")}${path}`;
+
+    const AI_PROXY_ENDPOINT = apiUrl(API_PATHS.estimateNutrition);
+    const IMAGE_AI_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
+    const SHARED_DB_ENDPOINT = apiUrl(API_PATHS.foodDb);
     const STORAGE_KEY = "if_nutrition_coach_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
 
