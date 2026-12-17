@@ -1312,6 +1312,13 @@
         </div>
         <div class="setting-row">
           <div>
+            <div style="font-size:0.86rem;font-weight:700;">저장된 메뉴 DB 초기화</div>
+            <div class="meal-detail" id="settingsDbCountText">저장된 메뉴 0개</div>
+          </div>
+          <button type="button" class="btn-sm btn-danger-outline" id="resetDbBtn">DB 초기화</button>
+        </div>
+        <div class="setting-row">
+          <div>
             <div style="font-size:0.86rem;font-weight:700;">오늘 타이머·식사 기록 초기화</div>
             <div class="meal-detail">신체 정보와 목표 열량은 그대로 유지됩니다.</div>
           </div>
@@ -1695,6 +1702,27 @@
       try { localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customFoodDB)); } catch {}
     }
 
+    function renderDbCount() {
+      const el = document.getElementById("settingsDbCountText");
+      if (el) el.textContent = `저장된 메뉴 ${customFoodDB.length}개`;
+    }
+
+    function hasAccurateNutritionData(data) {
+      const kcal = Number(data?.kcal);
+      const carb = Number(data?.carb);
+      const protein = Number(data?.protein);
+      const fat = Number(data?.fat);
+      if (!Number.isFinite(kcal) || kcal <= 0) return false;
+      if (!Number.isFinite(carb) || carb < 0) return false;
+      if (!Number.isFinite(protein) || protein < 0) return false;
+      if (!Number.isFinite(fat) || fat < 0) return false;
+      if (carb === 0 && protein === 0 && fat === 0) return false;
+      const note = String(data?.note || "").toLowerCase();
+      const uncertainWords = ["불명", "불확실", "알 수 없", "추정 불가", "판독 불가", "흐림", "보이지 않", "미확인", "unknown", "unclear"];
+      if (uncertainWords.some((w) => note.includes(w))) return false;
+      return true;
+    }
+
     function saveFavorites() {
       try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteMeals)); } catch {}
     }
@@ -1753,6 +1781,7 @@
       if (!customFoodDB.length) {
         bar.style.display = "none";
         wrap.innerHTML = "";
+        renderDbCount();
         return;
       }
       bar.style.display = "block";
@@ -1787,6 +1816,7 @@
           showToast("저장된 검색·분석 기록이 삭제되었습니다.");
         });
       });
+      renderDbCount();
     }
 
     function upsertLocalFood({ name, kcal, carb, protein, fat }) {
@@ -2226,19 +2256,27 @@
           document.getElementById("mealNameInput").value = data.name;
         }
 
-        upsertLocalFood({
-          name: data.name || hintName || "스캔 인식 식사",
-          kcal: data.kcal,
-          carb: data.carb,
-          protein: data.protein,
-          fat: data.fat
-        });
-
+        const isAccurate = hasAccurateNutritionData(data);
         fillNutritionInputs(data, portion);
-        setEstimateStatus(
-          `<strong>스캔 완료</strong> (${data.name || "식사"} × ${portion}) · ${data.note || "1인분 기준"}`
-        );
-        showToast("사진 영양성분 스캔 완료!");
+
+        if (isAccurate) {
+          upsertLocalFood({
+            name: data.name || hintName || "스캔 인식 식사",
+            kcal: data.kcal,
+            carb: data.carb,
+            protein: data.protein,
+            fat: data.fat
+          });
+          setEstimateStatus(
+            `<strong>스캔 완료</strong> (${data.name || "식사"} × ${portion}) · ${data.note || "1인분 기준"}`
+          );
+          showToast("사진 영양성분 스캔 완료!");
+        } else {
+          setEstimateStatus(
+            `<strong>수치 확인 필요</strong> (${data.name || "식사"} × ${portion}) · 정확한 수치가 아니어서 DB에 저장하지 않았습니다.`
+          );
+          showToast("정확한 수치가 아니어서 DB에 넣지 않았습니다.");
+        }
       } catch (err) {
         if (err.name === "AbortError") {
           setEstimateStatus("사진 스캔을 중지했습니다.");
@@ -2939,6 +2977,14 @@
         clearPhotoSelection();
       });
 
+      document.getElementById("resetDbBtn").addEventListener("click", () => {
+        customFoodDB = [];
+        saveCustomFoodDB();
+        renderPresetsAndDatalist();
+        renderSearchHistory();
+        showToast("저장된 메뉴 DB가 초기화되었습니다.");
+      });
+
       document.getElementById("resetAllBtn").addEventListener("click", () => {
         const currentProfile = { ...state.profile };
         localStorage.removeItem(STORAGE_KEY);
@@ -2972,6 +3018,7 @@
       renderRecommendationCards();
       renderFavorites();
       renderSearchHistory();
+      renderDbCount();
       renderMeals();
     }
 
