@@ -206,10 +206,67 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 12px;
       border: 1px solid var(--line);
       background: var(--card-sub);
+      margin-bottom: 8px;
+    }
+
+    .setting-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .sound-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sound-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--card-sub);
+    }
+
+    .sound-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .sound-select-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 0;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sound-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .sound-desc {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      padding: 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--primary);
+      cursor: pointer;
     }
 
     .tab-panel {
@@ -1172,6 +1229,41 @@
     <section class="tab-panel" id="tab-settings">
       <div class="card">
         <div class="card-header">
+          <h2 class="card-title">알람 소리 · 볼륨 설정</h2>
+          <span class="badge badge-info" id="activeSoundBadge">상쾌한 아르페지오</span>
+        </div>
+
+        <div class="setting-row">
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <span style="font-size:0.86rem;font-weight:700;">🔊 알람 볼륨</span>
+              <span class="meal-detail" id="alarmVolumeLabel" style="font-weight:700;color:var(--text);">80%</span>
+            </div>
+            <input type="range" id="alarmVolumeSlider" min="0" max="100" step="5" value="80" />
+          </div>
+          <button type="button" class="btn-sm btn-primary" id="settingsPreviewAlarmBtn">미리 듣기</button>
+        </div>
+
+        <div class="fav-title" style="margin-top:10px;">샘플 알람 소리 (5종)</div>
+        <div class="sound-list" id="sampleSoundList"></div>
+
+        <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.85rem;font-weight:700;">🎵 내 오디오 파일로 알람 소리 변경</div>
+              <div class="meal-detail" id="customSoundStatusText">MP3, WAV, OGG, M4A 등 기기 내 소리 파일을 선택할 수 있습니다.</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn-sm btn-ai" id="uploadCustomSoundBtn">파일 선택</button>
+              <button type="button" class="btn-sm btn-danger-outline" id="removeCustomSoundBtn" style="display:none;">파일 해제</button>
+            </div>
+          </div>
+          <input type="file" id="customAlarmFileInput" accept="audio/*" style="display:none;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
           <h2 class="card-title">컬러 테마 설정</h2>
           <span class="badge badge-eat" id="currentThemeBadge">에메랄드 계열</span>
         </div>
@@ -1272,6 +1364,67 @@
     const PROFILE_PERSIST_KEY = "if_persistent_profile_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
     const FAVORITES_KEY = "if_favorite_meals_v1";
+    const ALARM_AUDIO_KEY = "if_custom_alarm_audio_v1";
+
+    const SAMPLE_SOUNDS = [
+      {
+        id: "arpeggio",
+        name: "상쾌한 아르페지오",
+        desc: "밝고 경쾌한 4음 상승 멜로디",
+        type: "triangle",
+        notes: [
+          { freq: 523.25, offset: 0, dur: 0.24 },
+          { freq: 659.25, offset: 0.15, dur: 0.24 },
+          { freq: 783.99, offset: 0.30, dur: 0.26 },
+          { freq: 1046.5, offset: 0.46, dur: 0.38 }
+        ]
+      },
+      {
+        id: "chime",
+        name: "부드러운 차임벨",
+        desc: "귀에 부담 없는 잔잔한 종소리",
+        type: "sine",
+        notes: [
+          { freq: 587.33, offset: 0, dur: 0.45 },
+          { freq: 880.0, offset: 0.32, dur: 0.55 },
+          { freq: 783.99, offset: 0.68, dur: 0.50 }
+        ]
+      },
+      {
+        id: "morning_ping",
+        name: "활기찬 모닝 핑",
+        desc: "산뜻한 2단 벨 알림음",
+        type: "sine",
+        notes: [
+          { freq: 698.46, offset: 0, dur: 0.18 },
+          { freq: 932.33, offset: 0.16, dur: 0.28 },
+          { freq: 698.46, offset: 0.46, dur: 0.18 },
+          { freq: 932.33, offset: 0.62, dur: 0.34 }
+        ]
+      },
+      {
+        id: "calm_wave",
+        name: "차분한 파도 벨",
+        desc: "낮고 부드러운 휴식형 사운드",
+        type: "triangle",
+        notes: [
+          { freq: 392.0, offset: 0, dur: 0.42 },
+          { freq: 493.88, offset: 0.34, dur: 0.42 },
+          { freq: 587.33, offset: 0.68, dur: 0.52 }
+        ]
+      },
+      {
+        id: "fanfare",
+        name: "명랑한 3단 팡파르",
+        desc: "식사 시작을 알리는 또렷한 3음",
+        type: "square",
+        notes: [
+          { freq: 523.25, offset: 0, dur: 0.16 },
+          { freq: 659.25, offset: 0.17, dur: 0.16 },
+          { freq: 783.99, offset: 0.34, dur: 0.36 }
+        ]
+      }
+    ];
 
     const ACCENT_LABELS = {
       emerald: "에메랄드 계열",
@@ -1448,6 +1601,30 @@
       }
     }
 
+    function loadSavedCustomAlarmAudio() {
+      try {
+        const raw = localStorage.getItem(ALARM_AUDIO_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.name && parsed.dataUrl) {
+          return { name: String(parsed.name), dataUrl: String(parsed.dataUrl), persisted: true };
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveCustomAlarmAudio(info) {
+      try {
+        if (!info || !info.persisted || !info.dataUrl) {
+          localStorage.removeItem(ALARM_AUDIO_KEY);
+          return;
+        }
+        localStorage.setItem(ALARM_AUDIO_KEY, JSON.stringify({ name: info.name, dataUrl: info.dataUrl }));
+      } catch {}
+    }
+
     function computeTargetsFromProfile(profile) {
       const w = Math.max(35, Number(profile.weightKg) || 70);
       const h = Math.max(120, Number(profile.heightCm) || 170);
@@ -1508,9 +1685,11 @@
 
     let customFoodDB = loadCustomFoodDB();
     let favoriteMeals = loadFavorites();
+    let customAlarmAudio = loadSavedCustomAlarmAudio();
     let aiRecommendations = [...FALLBACK_BY_CATEGORY.all];
     let activeEstimateController = null;
     let activeEstimateKind = null;
+    let currentAlarmPlayer = null;
 
     function saveCustomFoodDB() {
       try { localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customFoodDB)); } catch {}
@@ -1655,6 +1834,8 @@
         secondsRemaining: 0,
         isRunning: false,
         alarmEnabled: true,
+        alarmVolume: 80,
+        alarmSoundId: "arpeggio",
         remainingMeals: 1,
         profile: persisted.profile,
         targets: persisted.targets,
@@ -1673,6 +1854,8 @@
         const calc = computeTargetsFromProfile(mergedProfile);
         const validCats = ["all", "convenience", "simple", "delivery", "homecook"];
         const validAccents = ["emerald", "cobalt", "violet", "amber"];
+        const validSounds = [...SAMPLE_SOUNDS.map((s) => s.id), "custom"];
+        const vol = Math.max(0, Math.min(100, Number(parsed.alarmVolume)));
         return {
           ...base,
           ...parsed,
@@ -1682,6 +1865,8 @@
           recCategory: validCats.includes(parsed.recCategory) ? parsed.recCategory : "all",
           isRunning: typeof parsed.isRunning === "boolean" ? parsed.isRunning : false,
           alarmEnabled: typeof parsed.alarmEnabled === "boolean" ? parsed.alarmEnabled : true,
+          alarmVolume: Number.isFinite(vol) ? vol : 80,
+          alarmSoundId: validSounds.includes(parsed.alarmSoundId) ? parsed.alarmSoundId : "arpeggio",
           profile: mergedProfile,
           targets: {
             kcal: calc.targetKcal,
@@ -1697,6 +1882,9 @@
     }
 
     let state = loadState();
+    if (state.alarmSoundId === "custom" && !customAlarmAudio) {
+      state.alarmSoundId = "arpeggio";
+    }
     aiRecommendations = [...(FALLBACK_BY_CATEGORY[state.recCategory] || FALLBACK_BY_CATEGORY.all)];
     let audioCtx = null;
 
@@ -1720,6 +1908,71 @@
       });
       const badge = document.getElementById("currentThemeBadge");
       if (badge) badge.textContent = ACCENT_LABELS[accent] || "에메랄드 계열";
+    }
+
+    function getActiveSoundLabel() {
+      if (state.alarmSoundId === "custom" && customAlarmAudio?.name) {
+        return `내 파일: ${customAlarmAudio.name}`;
+      }
+      const found = SAMPLE_SOUNDS.find((s) => s.id === state.alarmSoundId);
+      return found ? found.name : "상쾌한 아르페지오";
+    }
+
+    function renderAlarmSettings() {
+      const vol = Math.max(0, Math.min(100, Number(state.alarmVolume) || 0));
+      const slider = document.getElementById("alarmVolumeSlider");
+      const label = document.getElementById("alarmVolumeLabel");
+      const badge = document.getElementById("activeSoundBadge");
+      const listEl = document.getElementById("sampleSoundList");
+      const customStatus = document.getElementById("customSoundStatusText");
+      const removeCustomBtn = document.getElementById("removeCustomSoundBtn");
+
+      if (slider) slider.value = String(vol);
+      if (label) label.textContent = `${vol}%`;
+      if (badge) badge.textContent = getActiveSoundLabel();
+
+      if (listEl) {
+        listEl.innerHTML = SAMPLE_SOUNDS.map((snd) => {
+          const isSelected = state.alarmSoundId === snd.id;
+          return `
+            <div class="sound-item ${isSelected ? "active" : ""}">
+              <button type="button" class="sound-select-btn" data-select-sound="${snd.id}">
+                <span class="sound-title">${isSelected ? "✓ " : ""}${snd.name}</span>
+                <span class="sound-desc">${snd.desc}</span>
+              </button>
+              <button type="button" class="btn-sm" data-preview-sound="${snd.id}">▶ 듣기</button>
+            </div>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("button[data-select-sound]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.alarmSoundId = btn.dataset.selectSound;
+            saveState();
+            renderAlarmSettings();
+            playSampleSoundById(state.alarmSoundId);
+            showToast(`알람 소리 변경: ${getActiveSoundLabel()}`);
+          });
+        });
+
+        listEl.querySelectorAll("button[data-preview-sound]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            playSampleSoundById(btn.dataset.previewSound);
+          });
+        });
+      }
+
+      if (customStatus && removeCustomBtn) {
+        if (customAlarmAudio && customAlarmAudio.name) {
+          const isUsingCustom = state.alarmSoundId === "custom";
+          customStatus.textContent = `${isUsingCustom ? "[선택됨] " : "[저장됨] "}${customAlarmAudio.name}`;
+          removeCustomBtn.style.display = "inline-flex";
+        } else {
+          customStatus.textContent = "MP3, WAV, OGG, M4A 등 기기 내 소리 파일을 선택할 수 있습니다.";
+          removeCustomBtn.style.display = "none";
+        }
+      }
     }
 
     function renderCategoryButtons() {
@@ -1746,28 +1999,73 @@
       return audioCtx;
     }
 
-    function playMealAlarmSound() {
-      if (!state.alarmEnabled) return;
+    function getGainScale() {
+      return Math.max(0, Math.min(1, (Number(state.alarmVolume) || 0) / 100));
+    }
+
+    function playSampleSoundById(soundId) {
+      const scale = getGainScale();
+      if (scale <= 0) {
+        showToast("알람 볼륨이 0%입니다. 볼륨을 올려 주세요.");
+        return;
+      }
       const ctx = ensureAudioContext();
       if (!ctx) return;
 
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const start = ctx.currentTime + idx * 0.16;
+      const sound = SAMPLE_SOUNDS.find((s) => s.id === soundId) || SAMPLE_SOUNDS[0];
+      sound.notes.forEach((note) => {
+        const start = ctx.currentTime + note.offset;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, start);
+        osc.type = sound.type;
+        osc.frequency.setValueAtTime(note.freq, start);
 
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+        const peak = Math.max(0.002, 0.22 * scale);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(peak, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + note.dur);
 
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(start);
-        osc.stop(start + 0.3);
+        osc.stop(start + note.dur + 0.02);
       });
+    }
+
+    function playCustomAudioFile() {
+      const scale = getGainScale();
+      if (!customAlarmAudio?.dataUrl) {
+        playSampleSoundById(state.alarmSoundId);
+        return;
+      }
+      if (scale <= 0) {
+        showToast("알람 볼륨이 0%입니다. 볼륨을 올려 주세요.");
+        return;
+      }
+
+      try {
+        if (currentAlarmPlayer) {
+          currentAlarmPlayer.pause();
+          currentAlarmPlayer.currentTime = 0;
+        }
+        const audio = new Audio(customAlarmAudio.dataUrl);
+        audio.volume = scale;
+        currentAlarmPlayer = audio;
+        audio.play().catch(() => {
+          playSampleSoundById("arpeggio");
+        });
+      } catch {
+        playSampleSoundById("arpeggio");
+      }
+    }
+
+    function playMealAlarmSound({ forcePreview = false } = {}) {
+      if (!state.alarmEnabled && !forcePreview) return;
+      if (state.alarmSoundId === "custom" && customAlarmAudio?.dataUrl) {
+        playCustomAudioFile();
+      } else {
+        playSampleSoundById(state.alarmSoundId);
+      }
     }
 
     function requestAndTriggerMealNotification() {
@@ -2188,7 +2486,7 @@
       alarmBtn.textContent = state.alarmEnabled ? "알람 켜짐" : "알람 꺼짐";
       alarmBtn.classList.toggle("active", Boolean(state.alarmEnabled));
       document.getElementById("alarmStatusText").textContent = state.alarmEnabled
-        ? "공복이 끝나 식사 시간이 되면 소리와 알림이 울립니다."
+        ? `알람 켜짐 (${getActiveSoundLabel()} · ${state.alarmVolume}%)`
         : "알람이 꺼져 있습니다. 켜짐으로 바꾸면 식사 시간에 알립니다.";
 
       document.querySelectorAll("#skinButtons button").forEach((btn) => {
@@ -2417,6 +2715,63 @@
     }
 
     function bindEvents() {
+      document.getElementById("alarmVolumeSlider").addEventListener("input", (e) => {
+        state.alarmVolume = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+        document.getElementById("alarmVolumeLabel").textContent = `${state.alarmVolume}%`;
+        saveState();
+        renderTimer();
+      });
+
+      document.getElementById("settingsPreviewAlarmBtn").addEventListener("click", () => {
+        ensureAudioContext();
+        playMealAlarmSound({ forcePreview: true });
+      });
+
+      document.getElementById("uploadCustomSoundBtn").addEventListener("click", () => {
+        ensureAudioContext();
+        document.getElementById("customAlarmFileInput").click();
+      });
+
+      document.getElementById("customAlarmFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          const canPersist = file.size <= 2.5 * 1024 * 1024;
+          customAlarmAudio = {
+            name: file.name || "사용자 알람 소리",
+            dataUrl,
+            persisted: canPersist
+          };
+          saveCustomAlarmAudio(customAlarmAudio);
+          state.alarmSoundId = "custom";
+          saveState();
+          renderAlarmSettings();
+          renderTimer();
+          playCustomAudioFile();
+          showToast(
+            canPersist
+              ? `'${customAlarmAudio.name}' 알람 소리로 저장되었습니다.`
+              : `'${customAlarmAudio.name}' 적용됨 (용량이 커서 현재 창에서 재생됩니다)`
+          );
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("removeCustomSoundBtn").addEventListener("click", () => {
+        customAlarmAudio = null;
+        saveCustomAlarmAudio(null);
+        if (state.alarmSoundId === "custom") {
+          state.alarmSoundId = "arpeggio";
+        }
+        saveState();
+        renderAlarmSettings();
+        renderTimer();
+        showToast("사용자 알람 파일이 해제되어 기본 소리로 돌아갔습니다.");
+      });
+
       document.querySelectorAll("#accentPicker .theme-option").forEach((opt) => {
         opt.addEventListener("click", () => {
           state.accentColor = opt.dataset.accent || "emerald";
@@ -2519,8 +2874,8 @@
 
       document.getElementById("testAlarmBtn").addEventListener("click", () => {
         ensureAudioContext();
-        playMealAlarmSound();
-        showToast("🔔 식사 시간 알람 소리 테스트");
+        playMealAlarmSound({ forcePreview: true });
+        showToast(`🔔 ${getActiveSoundLabel()} 소리 테스트`);
       });
 
       document.querySelectorAll("#mealSplitButtons button").forEach((btn) => {
@@ -2598,6 +2953,7 @@
         };
         saveState();
         applyTheme();
+        renderAlarmSettings();
         renderCategoryButtons();
         syncProfileInputs();
         aiRecommendations = [...(FALLBACK_BY_CATEGORY[state.recCategory] || FALLBACK_BY_CATEGORY.all)];
@@ -2608,6 +2964,7 @@
 
     function renderAll() {
       applyTheme();
+      renderAlarmSettings();
       renderCategoryButtons();
       renderTimer();
       renderProfileCalculator();
@@ -2648,3 +3005,6 @@
   </script>
 </body>
 </html>
+```[cite: 5]
+
+설정 탭에서 샘플 소리를 하나씩 **▶ 듣기**로 들어보시거나, 원하시는 소리 파일을 직접 골라 테스트해 보시고 또 수정할 점이 있으면 말씀해 주세요!
