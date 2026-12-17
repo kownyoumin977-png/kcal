@@ -1,5 +1,4 @@
 import express from "express";
-import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -9,7 +8,6 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const SHARED_DB_PATH = path.join(__dirname, "shared-food-db.json");
 
 let cachedAvailableModels = null;
 let cachedAt = 0;
@@ -26,48 +24,6 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "8mb" }));
 app.use(express.static(__dirname));
-
-async function readSharedFoodDB() {
-  try {
-    const raw = await fs.readFile(SHARED_DB_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-async function writeSharedFoodDB(list) {
-  await fs.writeFile(SHARED_DB_PATH, JSON.stringify(list.slice(0, 500), null, 2), "utf-8");
-}
-
-function normalizeFoodEntry({ name, kcal, carb, protein, fat, note = "" }) {
-  const cleanName = String(name || "").trim().slice(0, 80);
-  if (!cleanName) return null;
-  return {
-    keywords: [cleanName],
-    label: `${cleanName} (공유 DB 1배율)`,
-    kcal: Math.max(1, Math.round(Number(kcal) || 0)),
-    carb: Math.max(0, Math.round((Number(carb) || 0) * 10) / 10),
-    protein: Math.max(0, Math.round((Number(protein) || 0) * 10) / 10),
-    fat: Math.max(0, Math.round((Number(fat) || 0) * 10) / 10),
-    note: String(note || "").slice(0, 120),
-    isShared: true
-  };
-}
-
-async function saveToSharedFoodDB(entry) {
-  if (!entry) return;
-  const current = await readSharedFoodDB();
-  const targetLower = entry.keywords[0].toLowerCase();
-  const idx = current.findIndex((item) => (item.keywords?.[0] || "").toLowerCase() === targetLower);
-  if (idx >= 0) {
-    current[idx] = entry;
-  } else {
-    current.unshift(entry);
-  }
-  await writeSharedFoodDB(current);
-}
 
 function parseJsonObject(text) {
   const cleaned = String(text || "")
@@ -135,7 +91,7 @@ async function callGemini(parts, { maxOutputTokens = 160 } = {}) {
 
   const modelCandidates = await getSupportedModels();
   if (!modelCandidates.length) {
-    const err = new Error("이 API 키로 텍스트 생성을 지원하는 Gemini 모델이 없습니다.");
+    const err = new Error("이 API 키로 텍스트 생성을 지원하는 모델이 없습니다.");
     err.statusCode = 502;
     throw err;
   }
@@ -170,7 +126,7 @@ async function callGemini(parts, { maxOutputTokens = 160 } = {}) {
       }
 
       const errText = await response.text();
-      lastError = new Error(`[${modelId}] Gemini API 오류 (${response.status}): ${errText.slice(0, 120)}`);
+      lastError = new Error(`[${modelId}] API 오류 (${response.status}): ${errText.slice(0, 120)}`);
       lastError.statusCode = retryableStatuses.has(response.status) ? 502 : response.status;
 
       if (!retryableStatuses.has(response.status)) {
@@ -184,30 +140,8 @@ async function callGemini(parts, { maxOutputTokens = 160 } = {}) {
     }
   }
 
-  throw lastError || new Error("사용 가능한 Gemini 모델 호출에 실패했습니다.");
+  throw lastError || new Error("사용 가능한 모델 호출에 실패했습니다.");
 }
-
-app.get("/api/food-db", async (req, res) => {
-  try {
-    const items = await readSharedFoodDB();
-    res.json({ items });
-  } catch {
-    res.status(500).json({ error: "공유 DB를 불러오지 못했습니다." });
-  }
-});
-
-app.post("/api/food-db", async (req, res) => {
-  try {
-    const entry = normalizeFoodEntry(req.body || {});
-    if (!entry) {
-      return res.status(400).json({ error: "음식명이 필요합니다." });
-    }
-    await saveToSharedFoodDB(entry);
-    res.json({ ok: true, item: entry });
-  } catch {
-    res.status(500).json({ error: "공유 DB 저장 중 오류가 발생했습니다." });
-  }
-});
 
 app.post("/api/estimate-nutrition", async (req, res) => {
   const foodName = String(req.body?.foodName || "").trim().slice(0, 100);
@@ -226,21 +160,13 @@ app.post("/api/estimate-nutrition", async (req, res) => {
     ].join("\n");
 
     const parsed = await callGemini([{ text: prompt }], { maxOutputTokens: 160 });
-    const baseResult = {
+    return res.json({
       kcal: Number(parsed.kcal) || 0,
       carb: Number(parsed.carb) || 0,
       protein: Number(parsed.protein) || 0,
       fat: Number(parsed.fat) || 0,
-      note: String(parsed.note || "1회 제공량 기준").slice(0, 120)
-    };
-
-    const sharedEntry = normalizeFoodEntry({ name: foodName, ...baseResult });
-    await saveToSharedFoodDB(sharedEntry);
-
-    return res.json({
-      ...baseResult,
-      portion,
-      savedToSharedDB: true
+      note: String(parsed.note || "1회 제공량 기준").slice(0, 120),
+      portion
     });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: `서버 처리 중 오류: ${err.message}` });
@@ -279,23 +205,14 @@ app.post("/api/estimate-from-image", async (req, res) => {
       { maxOutputTokens: 180 }
     );
 
-    const resolvedName = String(parsed.name || hintName || "사진 인식 식사").trim().slice(0, 80);
-    const baseResult = {
-      name: resolvedName,
+    return res.json({
+      name: String(parsed.name || hintName || "스캔 인식 식사").trim().slice(0, 80),
       kcal: Number(parsed.kcal) || 0,
       carb: Number(parsed.carb) || 0,
       protein: Number(parsed.protein) || 0,
       fat: Number(parsed.fat) || 0,
-      note: String(parsed.note || "사진 기준 1인분").slice(0, 120)
-    };
-
-    const sharedEntry = normalizeFoodEntry(baseResult);
-    await saveToSharedFoodDB(sharedEntry);
-
-    return res.json({
-      ...baseResult,
-      portion,
-      savedToSharedDB: true
+      note: String(parsed.note || "사진 기준 1인분").slice(0, 120),
+      portion
     });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: `이미지 분석 오류: ${err.message}` });
@@ -361,7 +278,7 @@ app.post("/api/recommend-meals", async (req, res) => {
     }
 
     const normalized = list.map((item, idx) => ({
-      id: `ai-rec-${Date.now()}-${idx}`,
+      id: `rec-${Date.now()}-${idx}`,
       title: String(item.title || "균형 맞춤 식단").slice(0, 90),
       tag: String(item.tag || selectedLabel).slice(0, 20),
       kcal: Math.max(50, Math.round(Number(item.kcal) || perMealKcal || 450)),
@@ -373,7 +290,7 @@ app.post("/api/recommend-meals", async (req, res) => {
 
     return res.json({ recommendations: normalized, category: selectedLabel });
   } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: `AI 식단 추천 오류: ${err.message}` });
+    return res.status(err.statusCode || 500).json({ error: `맞춤 식단 추천 오류: ${err.message}` });
   }
 });
 
