@@ -25,6 +25,21 @@
       --nav-h: 64px;
     }
 
+    body[data-accent="cobalt"] {
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+    }
+
+    body[data-accent="violet"] {
+      --primary: #7c3aed;
+      --primary-soft: #f5f3ff;
+    }
+
+    body[data-accent="amber"] {
+      --primary: #d97706;
+      --primary-soft: #fffbeb;
+    }
+
     body[data-theme="dark"] {
       --bg: #0b111a;
       --card: #131c29;
@@ -39,6 +54,21 @@
       --fat: #fb923c;
       --danger: #ef4444;
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    body[data-theme="dark"][data-accent="cobalt"] {
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+    }
+
+    body[data-theme="dark"][data-accent="violet"] {
+      --primary: #a78bfa;
+      --primary-soft: rgba(167, 139, 250, 0.18);
+    }
+
+    body[data-theme="dark"][data-accent="amber"] {
+      --primary: #fbbf24;
+      --primary-soft: rgba(251, 191, 36, 0.16);
     }
 
     * {
@@ -87,6 +117,36 @@
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .accent-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .accent-dot {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .accent-dot[data-accent="emerald"] { background: #10b981; }
+    .accent-dot[data-accent="cobalt"] { background: #2563eb; }
+    .accent-dot[data-accent="violet"] { background: #8b5cf6; }
+    .accent-dot[data-accent="amber"] { background: #f59e0b; }
+
+    .accent-dot.active {
+      border-color: var(--text);
+      transform: scale(1.12);
     }
 
     .tab-panel {
@@ -179,10 +239,18 @@
       color: #fff;
     }
 
+    body[data-theme="dark"] button.active {
+      color: #090d16;
+    }
+
     button.btn-primary {
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
+    }
+
+    body[data-theme="dark"] button.btn-primary {
+      color: #090d16;
     }
 
     button.btn-ai {
@@ -192,9 +260,13 @@
     }
 
     button.btn-photo {
-      background: #0f766e;
-      border-color: #0f766e;
+      background: var(--primary);
+      border-color: var(--primary);
       color: #fff;
+    }
+
+    body[data-theme="dark"] button.btn-photo {
+      color: #090d16;
     }
 
     button.btn-stop {
@@ -322,8 +394,7 @@
     }
 
     .timer-box.skin-neon .timer-clock {
-      color: #2dd4bf;
-      text-shadow: 0 0 16px rgba(45, 212, 191, 0.35);
+      color: var(--primary);
     }
 
     .timer-box.skin-neon.is-fast .timer-clock {
@@ -436,7 +507,7 @@
     }
 
     input:focus, select:focus {
-      outline: 2px solid rgba(20, 184, 166, 0.3);
+      outline: 2px solid var(--primary-soft);
       border-color: var(--primary);
     }
 
@@ -492,7 +563,7 @@
 
     .split-banner {
       background: var(--primary-soft);
-      border: 1px solid rgba(20, 184, 166, 0.35);
+      border: 1px solid var(--line);
       border-radius: 12px;
       padding: 12px;
       display: flex;
@@ -682,6 +753,12 @@
         <p id="headerSubText">16:8 · 목표 1,800 kcal</p>
       </div>
       <div class="header-actions">
+        <div class="accent-picker" id="accentPicker" aria-label="컬러 테마 선택">
+          <button type="button" class="accent-dot active" data-accent="emerald" title="에메랄드"></button>
+          <button type="button" class="accent-dot" data-accent="cobalt" title="코발트"></button>
+          <button type="button" class="accent-dot" data-accent="violet" title="바이올렛"></button>
+          <button type="button" class="accent-dot" data-accent="amber" title="앰버"></button>
+        </div>
         <button type="button" class="btn-sm" id="themeToggleBtn">🌙 다크</button>
         <button type="button" class="btn-sm btn-danger-outline" id="resetAllBtn">초기화</button>
       </div>
@@ -911,7 +988,7 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">오늘 식사 기록</h2>
-          <span class="meal-detail" id="dbCountText">내 DB 준비됨</span>
+          <span class="meal-detail" id="dbCountText" style="display:none;"></span>
         </div>
 
         <div class="seg-group" id="presetButtons"></div>
@@ -1015,10 +1092,17 @@
     const IMAGE_SCAN_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
     const RECOMMEND_ENDPOINT = apiUrl(API_PATHS.recommendMeals);
 
-    const STORAGE_KEY = "if_nutrition_coach_v6";
+    const STORAGE_KEY = "if_nutrition_coach_v7";
     const PROFILE_PERSIST_KEY = "if_persistent_profile_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
     const FAVORITES_KEY = "if_favorite_meals_v1";
+
+    const ACCENT_LABELS = {
+      emerald: "에메랄드",
+      cobalt: "코발트",
+      violet: "바이올렛",
+      amber: "앰버"
+    };
 
     const MODE_CONFIG = {
       "16:8": { fastHours: 16, eatHours: 8, label: "16:8" },
@@ -1313,7 +1397,7 @@
       if (!cleanName) return;
       const entry = {
         keywords: [cleanName],
-        label: `${cleanName} (내 DB 1배율)`,
+        label: `${cleanName} (1배율)`,
         kcal: Math.max(1, Math.round(Number(kcal) || 0)),
         carb: Math.max(0, Math.round((Number(carb) || 0) * 10) / 10),
         protein: Math.max(0, Math.round((Number(protein) || 0) * 10) / 10),
@@ -1344,6 +1428,7 @@
       const persisted = loadPersistentProfile();
       return {
         theme: "light",
+        accentColor: "emerald",
         timerSkin: "classic",
         recCategory: "all",
         mode: "16:8",
@@ -1368,10 +1453,12 @@
         const mergedProfile = { ...base.profile, ...(parsed.profile || {}), ...persisted.profile };
         const calc = computeTargetsFromProfile(mergedProfile);
         const validCats = ["all", "convenience", "simple", "delivery", "homecook"];
+        const validAccents = ["emerald", "cobalt", "violet", "amber"];
         return {
           ...base,
           ...parsed,
           theme: parsed.theme === "dark" ? "dark" : "light",
+          accentColor: validAccents.includes(parsed.accentColor) ? parsed.accentColor : "emerald",
           timerSkin: ["classic", "ring", "neon"].includes(parsed.timerSkin) ? parsed.timerSkin : "classic",
           recCategory: validCats.includes(parsed.recCategory) ? parsed.recCategory : "all",
           isRunning: typeof parsed.isRunning === "boolean" ? parsed.isRunning : false,
@@ -1406,6 +1493,11 @@
         document.body.removeAttribute("data-theme");
         document.getElementById("themeToggleBtn").textContent = "🌙 다크";
       }
+
+      document.body.setAttribute("data-accent", state.accentColor || "emerald");
+      document.querySelectorAll("#accentPicker .accent-dot").forEach((dot) => {
+        dot.classList.toggle("active", dot.dataset.accent === state.accentColor);
+      });
     }
 
     function renderCategoryButtons() {
@@ -1660,9 +1752,9 @@
       if (matched) {
         fillNutritionInputs(matched, portion);
         setEstimateStatus(
-          `<strong>저장된 DB 즉시 반영</strong> (${matched.label} × ${portion}): 바로 채웠습니다.`
+          `<strong>저장된 메뉴 즉시 반영</strong> (${matched.label} × ${portion}): 바로 채웠습니다.`
         );
-        showToast("저장된 DB에서 즉시 불러왔습니다!");
+        showToast("저장된 메뉴에서 즉시 불러왔습니다!");
         return;
       }
 
@@ -2041,11 +2133,9 @@
     }
 
     function renderMeals() {
-      document.getElementById("dbCountText").textContent =
-        `기본 ${FOOD_DB.length} · 내 DB ${customFoodDB.length}`;
       const list = document.getElementById("mealList");
       if (!state.meals.length) {
-        list.innerHTML = `<div class="empty-msg">오늘 기록된 식사가 없습니다. (0)</div>`;
+        list.innerHTML = `<div class="empty-msg">오늘 기록된 식사가 없습니다.</div>`;
         return;
       }
 
@@ -2106,6 +2196,15 @@
     }
 
     function bindEvents() {
+      document.querySelectorAll("#accentPicker .accent-dot").forEach((dot) => {
+        dot.addEventListener("click", () => {
+          state.accentColor = dot.dataset.accent || "emerald";
+          saveState();
+          applyTheme();
+          showToast(`테마 컬러: ${ACCENT_LABELS[state.accentColor] || "에메랄드"}`);
+        });
+      });
+
       document.getElementById("themeToggleBtn").addEventListener("click", () => {
         state.theme = state.theme === "dark" ? "light" : "dark";
         saveState();
