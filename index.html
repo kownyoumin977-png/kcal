@@ -891,8 +891,17 @@
           <h2 class="card-title">현황 기반 AI 다음 식사 추천</h2>
           <button type="button" class="btn-sm btn-ai" id="aiRecommendBtn">🤖 AI 맞춤 추천</button>
         </div>
+
+        <div class="seg-group" id="recCategoryButtons" aria-label="식사 스타일 카테고리">
+          <button type="button" class="btn-sm active" data-cat="all">전체</button>
+          <button type="button" class="btn-sm" data-cat="convenience">편의점</button>
+          <button type="button" class="btn-sm" data-cat="simple">간편식</button>
+          <button type="button" class="btn-sm" data-cat="delivery">배달</button>
+          <button type="button" class="btn-sm" data-cat="homecook">집밥·요리</button>
+        </div>
+
         <div class="helper-box" id="recommendStatusBox">
-          현재 남은 칼로리·탄단지를 기준으로 AI가 다음 식사를 추천합니다. 오래 걸리면 <strong>⏹ 추천 중지</strong>를 눌러 멈출 수 있습니다.
+          식사 스타일 카테고리를 고르고 <strong>🤖 AI 맞춤 추천</strong>을 누르면 현재 남은 칼로리·탄단지 기준으로 추천합니다. 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.
         </div>
         <div class="rec-grid" id="recommendationsGrid"></div>
       </div>
@@ -1009,7 +1018,7 @@
     const RECOMMEND_AI_ENDPOINT = apiUrl(API_PATHS.recommendMeals);
     const SHARED_DB_ENDPOINT = apiUrl(API_PATHS.foodDb);
 
-    const STORAGE_KEY = "if_nutrition_coach_v3";
+    const STORAGE_KEY = "if_nutrition_coach_v4";
     const PROFILE_PERSIST_KEY = "if_persistent_profile_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
     const FAVORITES_KEY = "if_favorite_meals_v1";
@@ -1044,29 +1053,123 @@
       { name: "계란 3알 & 그릭요거트·견과류", kcal: 430, carb: 14, protein: 28, fat: 28 }
     ];
 
-    const FALLBACK_RECOMMENDATIONS = [
-      {
-        id: "fb-protein",
-        title: "수비드 닭가슴살 + 채소 듬뿍 + 현미밥 120g",
-        kcal: 520, carb: 48, protein: 48, fat: 12,
-        focus: "protein", tag: "고단백·클린",
-        reason: "단백질을 빠르게 채우면서 지방과 정제 탄수화물을 절제해 체성분 관리에 유리합니다."
-      },
-      {
-        id: "fb-balanced",
-        title: "구운 연어 + 잡곡밥 + 아보카도 1/3개",
-        kcal: 640, carb: 56, protein: 38, fat: 27,
-        focus: "balanced", tag: "오메가3·균형식",
-        reason: "단백질과 양질의 지방·복합탄수화물을 고루 담아 포만감을 오래 유지합니다."
-      },
-      {
-        id: "fb-light",
-        title: "무가당 그릭요거트 200g + 프로틴 한 스푼",
-        kcal: 290, carb: 15, protein: 28, fat: 11,
-        focus: "light", tag: "가벼운 마무리",
-        reason: "남은 열량이 적거나 식사 시간 마감이 가까울 때 위장 부담 없이 단백질을 보충합니다."
-      }
-    ];
+    const FALLBACK_BY_CATEGORY = {
+      all: [
+        {
+          id: "fb-conv-1",
+          title: "편의점 수비드 닭가슴살 1팩 + 즉석 현미밥 150g",
+          kcal: 430, carb: 46, protein: 42, fat: 8,
+          tag: "편의점",
+          reason: "전자레인지 2분이면 끝나고 단백질이 높아 간편하게 챙기기 좋습니다."
+        },
+        {
+          id: "fb-del-1",
+          title: "배달 연어/닭가슴살 포케볼 (소스 절반만)",
+          kcal: 580, carb: 54, protein: 36, fat: 22,
+          tag: "배달",
+          reason: "배달로 시키기 편하면서도 탄단지 비율이 무너지지 않습니다."
+        },
+        {
+          id: "fb-home-1",
+          title: "닭가슴살·계란·양배추 덮밥 (현미밥 150g)",
+          kcal: 510, carb: 48, protein: 44, fat: 14,
+          tag: "집밥·요리",
+          reason: "직접 조리할 때 적은 재료로 단백질을 든든하게 채울 수 있습니다."
+        }
+      ],
+      convenience: [
+        {
+          id: "fb-c-1",
+          title: "편의점 훈제 닭가슴살 + 참치마요 삼각김밥 1개",
+          kcal: 340, carb: 34, protein: 29, fat: 9,
+          tag: "편의점",
+          reason: "어디서나 바로 사서 조합할 수 있는 고단백·저부담 한 끼입니다."
+        },
+        {
+          id: "fb-c-2",
+          title: "무가당 그릭요거트 + 단백질 음료 + 삶은계란 2알",
+          kcal: 380, carb: 16, protein: 40, fat: 14,
+          tag: "편의점",
+          reason: "조리나 설거지 없이 단백질만 확실하게 보충하기 좋습니다."
+        },
+        {
+          id: "fb-c-3",
+          title: "편의점 샐러드 + 닭가슴살 바 + 컵누들(우동맛)",
+          kcal: 410, carb: 38, protein: 30, fat: 11,
+          tag: "편의점",
+          reason: "포만감을 챙기면서 칼로리는 낮게 조절할 수 있는 조합입니다."
+        }
+      ],
+      simple: [
+        {
+          id: "fb-s-1",
+          title: "즉석 컵밥(닭가슴살/불고기) + 계란 1~2알 추가",
+          kcal: 470, carb: 56, protein: 26, fat: 14,
+          tag: "간편식",
+          reason: "전자레인지로 빠르게 해결하면서 부족한 단백질을 채웁니다."
+        },
+        {
+          id: "fb-s-2",
+          title: "냉동 닭가슴살 볶음밥 1팩 + 프로틴 쉐이크",
+          kcal: 490, carb: 52, protein: 40, fat: 12,
+          tag: "간편식",
+          reason: "간단히 데워 먹고 탄단지 밸런스도 맞추기 좋은 구성입니다."
+        },
+        {
+          id: "fb-s-3",
+          title: "오트밀 40g + 무가당 두유 + 프로틴 1스쿱",
+          kcal: 330, carb: 32, protein: 30, fat: 7,
+          tag: "간편식",
+          reason: "바쁜 날 1분 만에 준비할 수 있는 가벼운 식사입니다."
+        }
+      ],
+      delivery: [
+        {
+          id: "fb-d-1",
+          title: "배달 연어/닭가슴살 포케볼 (소스 절반만)",
+          kcal: 580, carb: 54, protein: 36, fat: 22,
+          tag: "배달",
+          reason: "탄수화물·단백질·지방이 고르게 들어간 대표적인 배달 식단입니다."
+        },
+        {
+          id: "fb-d-2",
+          title: "배달 순대국/돼지국밥 (밥 절반, 건더기 위주)",
+          kcal: 560, carb: 42, protein: 34, fat: 26,
+          tag: "배달",
+          reason: "국물과 밥 양만 조절하면 든든한 단백질 보충식이 됩니다."
+        },
+        {
+          id: "fb-d-3",
+          title: "배달 구이 치킨(오븐구이) 가슴살·다리살 위주 1/2마리",
+          kcal: 620, carb: 18, protein: 56, fat: 34,
+          tag: "배달",
+          reason: "튀김옷이 없는 구이 메뉴로 고단백을 챙기기 좋습니다."
+        }
+      ],
+      homecook: [
+        {
+          id: "fb-h-1",
+          title: "수비드 닭가슴살 + 채소 볶음 + 현미밥 150g",
+          kcal: 520, carb: 48, protein: 48, fat: 12,
+          tag: "집밥·요리",
+          reason: "간과 지방을 조절해 체성분 관리에 유리한 기본 집밥입니다."
+        },
+        {
+          id: "fb-h-2",
+          title: "소고기 우둔살 구이 + 고구마 180g + 시금치나물",
+          kcal: 610, carb: 64, protein: 42, fat: 18,
+          tag: "집밥·요리",
+          reason: "활동 에너지와 단백질을 균형 있게 채우는 집밥 구성입니다."
+        },
+        {
+          id: "fb-h-3",
+          title: "두부·계란 스크램블 + 올리브오일 샐러드",
+          kcal: 450, carb: 16, protein: 30, fat: 28,
+          tag: "집밥·요리",
+          reason: "저탄수·고포만감으로 단식 전 저녁에 잘 어울립니다."
+        }
+      ]
+    };
 
     function loadCustomFoodDB() {
       try {
@@ -1149,9 +1252,9 @@
     let customFoodDB = loadCustomFoodDB();
     let sharedFoodDB = [];
     let favoriteMeals = loadFavorites();
-    let aiRecommendations = [...FALLBACK_RECOMMENDATIONS];
+    let aiRecommendations = [...FALLBACK_BY_CATEGORY.all];
     let activeEstimateController = null;
-    let activeEstimateKind = null; // "name" | "photo" | "recommend"
+    let activeEstimateKind = null;
 
     function saveCustomFoodDB() {
       try { localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(customFoodDB)); } catch {}
@@ -1267,6 +1370,7 @@
       return {
         theme: "light",
         timerSkin: "classic",
+        recCategory: "all",
         mode: "16:8",
         phase: "eating",
         secondsRemaining: 0,
@@ -1288,11 +1392,13 @@
         const base = defaultState();
         const mergedProfile = { ...base.profile, ...(parsed.profile || {}), ...persisted.profile };
         const calc = computeTargetsFromProfile(mergedProfile);
+        const validCats = ["all", "convenience", "simple", "delivery", "homecook"];
         return {
           ...base,
           ...parsed,
           theme: parsed.theme === "dark" ? "dark" : "light",
           timerSkin: ["classic", "ring", "neon"].includes(parsed.timerSkin) ? parsed.timerSkin : "classic",
+          recCategory: validCats.includes(parsed.recCategory) ? parsed.recCategory : "all",
           isRunning: typeof parsed.isRunning === "boolean" ? parsed.isRunning : false,
           alarmEnabled: typeof parsed.alarmEnabled === "boolean" ? parsed.alarmEnabled : true,
           profile: mergedProfile,
@@ -1310,6 +1416,7 @@
     }
 
     let state = loadState();
+    aiRecommendations = [...(FALLBACK_BY_CATEGORY[state.recCategory] || FALLBACK_BY_CATEGORY.all)];
     let audioCtx = null;
 
     function saveState() {
@@ -1324,6 +1431,12 @@
         document.body.removeAttribute("data-theme");
         document.getElementById("themeToggleBtn").textContent = "🌙 다크";
       }
+    }
+
+    function renderCategoryButtons() {
+      document.querySelectorAll("#recCategoryButtons button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.cat === state.recCategory);
+      });
     }
 
     function showToast(msg) {
@@ -1699,7 +1812,8 @@
             remainingMeals: splits,
             goalLabel: (GOAL_CONFIG[state.profile.goal] || GOAL_CONFIG.cut).label,
             phase: state.phase,
-            recentMeals: state.meals.slice(0, 5)
+            recentMeals: state.meals.slice(0, 5),
+            category: state.recCategory || "all"
           }),
           signal: activeEstimateController.signal
         });
@@ -1712,7 +1826,7 @@
         aiRecommendations = data.recommendations;
         renderRecommendationCards();
         setRecommendStatus(
-          `<strong>AI 맞춤 추천 완료</strong> (남은 ${remKcal} kcal · 탄 ${remCarb}g / 단 ${remProtein}g / 지 ${remFat}g 반영)`
+          `<strong>AI 맞춤 추천 완료</strong> (${data.category || "전체"} · 남은 ${remKcal} kcal · 탄 ${remCarb}g / 단 ${remProtein}g / 지 ${remFat}g 반영)`
         );
         showToast("현황 기반 AI 식단 추천이 업데이트되었습니다.");
       } catch (err) {
@@ -2058,6 +2172,18 @@
         });
       });
 
+      document.querySelectorAll("#recCategoryButtons button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.dataset.cat || "all";
+          state.recCategory = cat;
+          saveState();
+          renderCategoryButtons();
+          aiRecommendations = [...(FALLBACK_BY_CATEGORY[cat] || FALLBACK_BY_CATEGORY.all)];
+          renderRecommendationCards();
+          showToast(`추천 카테고리: ${btn.textContent}`);
+        });
+      });
+
       document.querySelectorAll(".bottom-nav .nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
@@ -2195,7 +2321,9 @@
         };
         saveState();
         applyTheme();
+        renderCategoryButtons();
         syncProfileInputs();
+        aiRecommendations = [...(FALLBACK_BY_CATEGORY[state.recCategory] || FALLBACK_BY_CATEGORY.all)];
         renderAll();
         showToast("오늘 타이머·식사 기록 초기화 완료 (신체 정보·목표는 유지됨)");
       });
@@ -2203,6 +2331,7 @@
 
     function renderAll() {
       applyTheme();
+      renderCategoryButtons();
       renderTimer();
       renderProfileCalculator();
       renderNutritionStatus();
