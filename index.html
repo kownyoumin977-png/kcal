@@ -167,6 +167,12 @@
       color: #fff;
     }
 
+    button.btn-stop {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+
     button.btn-danger-outline {
       color: var(--danger);
       border-color: #fecaca;
@@ -835,7 +841,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Render 백엔드 서버 주소 (슬래시 없이 입력)
     const SERVER_BASE_URL = "https://kcal-2xkv.onrender.com";
     const API_PATHS = {
       estimateNutrition: "/api/estimate-nutrition",
@@ -931,6 +936,8 @@
 
     let customFoodDB = loadCustomFoodDB();
     let sharedFoodDB = [];
+    let activeEstimateController = null;
+    let activeEstimateKind = null;
 
     function saveCustomFoodDB() {
       try {
@@ -1142,6 +1149,44 @@
       document.getElementById("mealFatInput").value = r1(fat);
     }
 
+    function cancelActiveEstimate() {
+      if (activeEstimateController) {
+        activeEstimateController.abort();
+        activeEstimateController = null;
+      }
+    }
+
+    function setEstimateButtonsState(mode) {
+      const aiBtn = document.getElementById("aiEstimateBtn");
+      const photoBtn = document.getElementById("photoEstimateBtn");
+      const autoBtn = document.getElementById("autoCalcBtn");
+
+      aiBtn.classList.remove("btn-stop");
+      photoBtn.classList.remove("btn-stop");
+
+      if (mode === "idle") {
+        aiBtn.disabled = false;
+        aiBtn.textContent = "AI 이름 추정";
+        photoBtn.disabled = false;
+        photoBtn.textContent = "📷 사진으로 인식";
+        autoBtn.disabled = false;
+      } else if (mode === "name") {
+        aiBtn.disabled = false;
+        aiBtn.textContent = "⏹ 추정 중지";
+        aiBtn.classList.add("btn-stop");
+        photoBtn.disabled = true;
+        photoBtn.textContent = "📷 사진으로 인식";
+        autoBtn.disabled = true;
+      } else if (mode === "photo") {
+        aiBtn.disabled = true;
+        aiBtn.textContent = "AI 이름 추정";
+        photoBtn.disabled = false;
+        photoBtn.textContent = "⏹ 분석 중지";
+        photoBtn.classList.add("btn-stop");
+        autoBtn.disabled = true;
+      }
+    }
+
     function compressImageToBase64(file, maxWidth = 1024, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1174,24 +1219,35 @@
 
     async function handlePhotoSelected(file) {
       if (!file) return;
+      if (activeEstimateKind === "photo") {
+        cancelActiveEstimate();
+        return;
+      }
+      if (activeEstimateKind) return;
+
       const portion = Math.max(0.2, Math.min(10, Number(document.getElementById("portionInput").value) || 1));
       const hintName = document.getElementById("mealNameInput").value.trim();
 
-      const photoBtn = document.getElementById("photoEstimateBtn");
-      photoBtn.disabled = true;
-      photoBtn.textContent = "사진 분석 중...";
+      activeEstimateKind = "photo";
+      activeEstimateController = new AbortController();
+      setEstimateButtonsState("photo");
 
       try {
         const { imageBase64, mimeType, previewUrl } = await compressImageToBase64(file);
+        if (activeEstimateController.signal.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+
         document.getElementById("photoPreviewImg").src = previewUrl;
         document.getElementById("photoFileName").textContent = file.name || "업로드 사진";
         document.getElementById("photoPreviewWrap").classList.add("show");
-        setEstimateStatus(`'${file.name}' 사진을 AI로 분석해 영양성분을 불러오는 중입니다...`);
+        setEstimateStatus(`'${file.name}' 사진 분석 중... 오래 걸리면 <strong>⏹ 분석 중지</strong>를 눌러 멈출 수 있습니다.`);
 
         const res = await fetch(IMAGE_AI_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageBase64, mimeType, foodName: hintName, portion })
+          body: JSON.stringify({ imageBase64, mimeType, foodName: hintName, portion }),
+          signal: activeEstimateController.signal
         });
 
         const data = await res.json();
@@ -1217,11 +1273,17 @@
         );
         showToast("사진 영양성분 인식 완료!");
       } catch (err) {
-        setEstimateStatus(`사진 분석 오류: ${err.message}`);
-        showToast("사진 분석에 실패했습니다.");
+        if (err.name === "AbortError") {
+          setEstimateStatus("사진 분석을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
+          showToast("사진 분석이 중지되었습니다.");
+        } else {
+          setEstimateStatus(`사진 분석 오류: ${err.message}`);
+          showToast("사진 분석에 실패했습니다.");
+        }
       } finally {
-        photoBtn.disabled = false;
-        photoBtn.textContent = "📷 사진으로 인식";
+        activeEstimateController = null;
+        activeEstimateKind = null;
+        setEstimateButtonsState("idle");
       }
     }
 
@@ -1246,6 +1308,12 @@
     }
 
     async function handleAIEstimate() {
+      if (activeEstimateKind === "name") {
+        cancelActiveEstimate();
+        return;
+      }
+      if (activeEstimateKind) return;
+
       const foodName = document.getElementById("mealNameInput").value.trim();
       const portion = Math.max(0.2, Math.min(10, Number(document.getElementById("portionInput").value) || 1));
 
@@ -1254,16 +1322,17 @@
         return;
       }
 
-      const btn = document.getElementById("aiEstimateBtn");
-      btn.disabled = true;
-      btn.textContent = "AI 추정 중...";
-      setEstimateStatus(`서버를 통해 '${foodName}' (분량 ${portion}) 영양성분을 추정하고 공유 DB에 반영 중입니다...`);
+      activeEstimateKind = "name";
+      activeEstimateController = new AbortController();
+      setEstimateButtonsState("name");
+      setEstimateStatus(`'${foodName}' 추정 중... 오래 걸리면 <strong>⏹ 추정 중지</strong>를 눌러 멈출 수 있습니다.`);
 
       try {
         const res = await fetch(AI_PROXY_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ foodName, portion })
+          body: JSON.stringify({ foodName, portion }),
+          signal: activeEstimateController.signal
         });
 
         const data = await res.json();
@@ -1290,13 +1359,19 @@
         );
         showToast("AI 추정값이 공유 DB에 저장되었습니다.");
       } catch (err) {
-        setEstimateStatus(
-          `AI 추정 오류: ${err.message}. 서버 실행 여부와 GEMINI_API_KEY 설정을 확인해 주세요.`
-        );
-        showToast("AI 추정에 실패했습니다.");
+        if (err.name === "AbortError") {
+          setEstimateStatus("AI 추정을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
+          showToast("AI 추정이 중지되었습니다.");
+        } else {
+          setEstimateStatus(
+            `AI 추정 오류: ${err.message}. 서버 실행 여부와 GEMINI_API_KEY 설정을 확인해 주세요.`
+          );
+          showToast("AI 추정에 실패했습니다.");
+        }
       } finally {
-        btn.disabled = false;
-        btn.textContent = "AI 이름 추정";
+        activeEstimateController = null;
+        activeEstimateKind = null;
+        setEstimateButtonsState("idle");
       }
     }
 
@@ -1681,6 +1756,10 @@
       document.getElementById("autoCalcBtn").addEventListener("click", handleAutoFillFromDB);
       document.getElementById("aiEstimateBtn").addEventListener("click", handleAIEstimate);
       document.getElementById("photoEstimateBtn").addEventListener("click", () => {
+        if (activeEstimateKind === "photo") {
+          cancelActiveEstimate();
+          return;
+        }
         document.getElementById("foodPhotoInput").click();
       });
       document.getElementById("foodPhotoInput").addEventListener("change", (e) => {
