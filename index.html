@@ -25,21 +25,29 @@
       --nav-h: 64px;
     }
 
-    body[data-accent="cobalt"] {
-      --primary: #2563eb;
-      --primary-soft: #eff6ff;
+    /* 라이트 배경 톤 */
+    body:not([data-theme="dark"])[data-light-bg="ivory"] {
+      --bg: #f7f4ec;
+      --card: #fffdf9;
+      --card-sub: #f3efe4;
+      --line: #e6dfd1;
     }
 
-    body[data-accent="violet"] {
-      --primary: #7c3aed;
-      --primary-soft: #f5f3ff;
+    body:not([data-theme="dark"])[data-light-bg="ice"] {
+      --bg: #eef3f8;
+      --card: #ffffff;
+      --card-sub: #f4f7fb;
+      --line: #d8e2ee;
     }
 
-    body[data-accent="amber"] {
-      --primary: #d97706;
-      --primary-soft: #fffbeb;
+    body:not([data-theme="dark"])[data-light-bg="sage"] {
+      --bg: #eef5f2;
+      --card: #fcfefd;
+      --card-sub: #e5efe9;
+      --line: #cfe0d7;
     }
 
+    /* 다크 기본(딥 네이비) */
     body[data-theme="dark"] {
       --bg: #0b111a;
       --card: #131c29;
@@ -56,6 +64,45 @@
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
+    /* 다크 배경 톤 추가 옵션 */
+    body[data-theme="dark"][data-dark-bg="charcoal"] {
+      --bg: #111214;
+      --card: #191b1f;
+      --card-sub: #21242a;
+      --line: #2e323b;
+    }
+
+    body[data-theme="dark"][data-dark-bg="midnight-purple"] {
+      --bg: #110d1d;
+      --card: #1a142c;
+      --card-sub: #231b3a;
+      --line: #322752;
+    }
+
+    body[data-theme="dark"][data-dark-bg="deep-olive"] {
+      --bg: #0e1512;
+      --card: #15201b;
+      --card-sub: #1c2a24;
+      --line: #283b32;
+    }
+
+    /* 포인트 컬러 (라이트) */
+    body[data-accent="cobalt"] {
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+    }
+
+    body[data-accent="violet"] {
+      --primary: #7c3aed;
+      --primary-soft: #f5f3ff;
+    }
+
+    body[data-accent="amber"] {
+      --primary: #d97706;
+      --primary-soft: #fffbeb;
+    }
+
+    /* 포인트 컬러 (다크) */
     body[data-theme="dark"][data-accent="cobalt"] {
       --primary: #3b82f6;
       --primary-soft: rgba(59, 130, 246, 0.18);
@@ -147,6 +194,14 @@
     .accent-dot.active {
       border-color: var(--text);
       transform: scale(1.12);
+    }
+
+    .bg-select {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 8px;
     }
 
     .tab-panel {
@@ -759,6 +814,21 @@
           <button type="button" class="accent-dot" data-accent="violet" title="바이올렛"></button>
           <button type="button" class="accent-dot" data-accent="amber" title="앰버"></button>
         </div>
+
+        <select id="lightBgSelect" class="bg-select" aria-label="라이트 배경색 선택" title="라이트 배경색">
+          <option value="gray">라이트: 그레이</option>
+          <option value="ivory">라이트: 아이보리</option>
+          <option value="ice">라이트: 쿨블루</option>
+          <option value="sage">라이트: 세이지</option>
+        </select>
+
+        <select id="darkBgSelect" class="bg-select" aria-label="다크 배경색 선택" title="다크 배경색" style="display:none;">
+          <option value="navy">다크: 딥 네이비</option>
+          <option value="charcoal">다크: 차콜</option>
+          <option value="midnight-purple">다크: 미드나잇 퍼플</option>
+          <option value="deep-olive">다크: 딥 올리브</option>
+        </select>
+
         <button type="button" class="btn-sm" id="themeToggleBtn">🌙 다크</button>
         <button type="button" class="btn-sm btn-danger-outline" id="resetAllBtn">초기화</button>
       </div>
@@ -1092,7 +1162,7 @@
     const IMAGE_SCAN_ENDPOINT = apiUrl(API_PATHS.estimateFromImage);
     const RECOMMEND_ENDPOINT = apiUrl(API_PATHS.recommendMeals);
 
-    const STORAGE_KEY = "if_nutrition_coach_v7";
+    const STORAGE_KEY = "if_nutrition_coach_v8";
     const PROFILE_PERSIST_KEY = "if_persistent_profile_v1";
     const CUSTOM_DB_KEY = "if_custom_food_db_v1";
     const FAVORITES_KEY = "if_favorite_meals_v1";
@@ -1102,6 +1172,20 @@
       cobalt: "코발트",
       violet: "바이올렛",
       amber: "앰버"
+    };
+
+    const LIGHT_BG_LABELS = {
+      gray: "그레이",
+      ivory: "아이보리",
+      ice: "쿨블루",
+      sage: "세이지"
+    };
+
+    const DARK_BG_LABELS = {
+      navy: "딥 네이비",
+      charcoal: "차콜",
+      "midnight-purple": "미드나잇 퍼플",
+      "deep-olive": "딥 올리브"
     };
 
     const MODE_CONFIG = {
@@ -1428,6 +1512,8 @@
       const persisted = loadPersistentProfile();
       return {
         theme: "light",
+        lightBg: "gray",
+        darkBg: "navy",
         accentColor: "emerald",
         timerSkin: "classic",
         recCategory: "all",
@@ -1454,10 +1540,14 @@
         const calc = computeTargetsFromProfile(mergedProfile);
         const validCats = ["all", "convenience", "simple", "delivery", "homecook"];
         const validAccents = ["emerald", "cobalt", "violet", "amber"];
+        const validLightBgs = ["gray", "ivory", "ice", "sage"];
+        const validDarkBgs = ["navy", "charcoal", "midnight-purple", "deep-olive"];
         return {
           ...base,
           ...parsed,
           theme: parsed.theme === "dark" ? "dark" : "light",
+          lightBg: validLightBgs.includes(parsed.lightBg) ? parsed.lightBg : "gray",
+          darkBg: validDarkBgs.includes(parsed.darkBg) ? parsed.darkBg : "navy",
           accentColor: validAccents.includes(parsed.accentColor) ? parsed.accentColor : "emerald",
           timerSkin: ["classic", "ring", "neon"].includes(parsed.timerSkin) ? parsed.timerSkin : "classic",
           recCategory: validCats.includes(parsed.recCategory) ? parsed.recCategory : "all",
@@ -1486,12 +1576,37 @@
     }
 
     function applyTheme() {
-      if (state.theme === "dark") {
+      const isDark = state.theme === "dark";
+      const lightSelect = document.getElementById("lightBgSelect");
+      const darkSelect = document.getElementById("darkBgSelect");
+
+      if (isDark) {
         document.body.setAttribute("data-theme", "dark");
         document.getElementById("themeToggleBtn").textContent = "☀️ 라이트";
+        if (lightSelect) lightSelect.style.display = "none";
+        if (darkSelect) {
+          darkSelect.style.display = "inline-block";
+          darkSelect.value = state.darkBg || "navy";
+        }
+        if (state.darkBg && state.darkBg !== "navy") {
+          document.body.setAttribute("data-dark-bg", state.darkBg);
+        } else {
+          document.body.removeAttribute("data-dark-bg");
+        }
       } else {
         document.body.removeAttribute("data-theme");
+        document.body.removeAttribute("data-dark-bg");
         document.getElementById("themeToggleBtn").textContent = "🌙 다크";
+        if (darkSelect) darkSelect.style.display = "none";
+        if (lightSelect) {
+          lightSelect.style.display = "inline-block";
+          lightSelect.value = state.lightBg || "gray";
+        }
+        if (state.lightBg && state.lightBg !== "gray") {
+          document.body.setAttribute("data-light-bg", state.lightBg);
+        } else {
+          document.body.removeAttribute("data-light-bg");
+        }
       }
 
       document.body.setAttribute("data-accent", state.accentColor || "emerald");
@@ -2203,6 +2318,20 @@
           applyTheme();
           showToast(`테마 컬러: ${ACCENT_LABELS[state.accentColor] || "에메랄드"}`);
         });
+      });
+
+      document.getElementById("lightBgSelect").addEventListener("change", (e) => {
+        state.lightBg = e.target.value || "gray";
+        saveState();
+        applyTheme();
+        showToast(`라이트 배경: ${LIGHT_BG_LABELS[state.lightBg] || "그레이"}`);
+      });
+
+      document.getElementById("darkBgSelect").addEventListener("change", (e) => {
+        state.darkBg = e.target.value || "navy";
+        saveState();
+        applyTheme();
+        showToast(`다크 배경: ${DARK_BG_LABELS[state.darkBg] || "딥 네이비"}`);
       });
 
       document.getElementById("themeToggleBtn").addEventListener("click", () => {
