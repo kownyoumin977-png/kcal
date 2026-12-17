@@ -25,7 +25,6 @@
       --nav-h: 64px;
     }
 
-    /* 라이트 계열 컬러 테마 연동 */
     body:not([data-theme="dark"])[data-accent="emerald"] {
       --bg: #f1f6f4;
       --card: #ffffff;
@@ -62,7 +61,6 @@
       --primary-soft: #fef0d6;
     }
 
-    /* 다크 기본(에메랄드) */
     body[data-theme="dark"] {
       --bg: #0b1412;
       --card: #12201d;
@@ -79,7 +77,6 @@
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
-    /* 다크 계열 컬러 테마 연동 */
     body[data-theme="dark"][data-accent="cobalt"] {
       --bg: #0a111c;
       --card: #111b2c;
@@ -117,8 +114,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
-      padding: 12px 12px calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);
+      line-height: 1.4;
+      padding: 10px 10px calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
@@ -132,20 +129,20 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       padding: 2px 2px 0;
     }
 
     header h1 {
       margin: 0;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       letter-spacing: -0.02em;
     }
 
     header p {
       margin: 2px 0 0;
       color: var(--muted);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
 
     .header-actions {
@@ -175,10 +172,6 @@
     .theme-option.active {
       border-color: var(--primary);
       background: var(--primary-soft);
-      color: var(--text);
-    }
-
-    body[data-theme="dark"] .theme-option.active {
       color: var(--text);
     }
 
@@ -237,9 +230,9 @@
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 13px;
       box-shadow: var(--shadow);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .card-header {
@@ -247,13 +240,13 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
     .card-title {
       margin: 0;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 800;
     }
 
@@ -262,7 +255,7 @@
       align-items: center;
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -278,7 +271,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     button {
@@ -288,8 +281,8 @@
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--text);
-      padding: 8px 12px;
-      font-size: 0.86rem;
+      padding: 8px 11px;
+      font-size: 0.84rem;
       font-weight: 600;
       transition: all 0.15s ease;
     }
@@ -352,8 +345,8 @@
     }
 
     .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.76rem;
+      padding: 6px 9px;
+      font-size: 0.75rem;
       border-radius: 8px;
     }
 
@@ -361,13 +354,13 @@
       background: var(--card-sub);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 18px 14px;
+      padding: 16px 12px;
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .timer-clock {
-      font-size: 2.3rem;
+      font-size: 2.2rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
@@ -375,17 +368,17 @@
     }
 
     .timer-meta {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
     .progress-track {
       width: 100%;
-      height: 10px;
+      height: 9px;
       background: var(--line);
       border-radius: 999px;
       overflow: hidden;
-      margin: 10px 0 4px;
+      margin: 8px 0 4px;
     }
 
     .progress-fill {
@@ -405,14 +398,14 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      width: 210px;
-      height: 210px;
+      width: 200px;
+      height: 200px;
       margin: 8px auto 10px;
     }
 
     .ring-wrap svg {
-      width: 210px;
-      height: 210px;
+      width: 200px;
+      height: 200px;
       transform: rotate(-90deg);
     }
 
@@ -445,7 +438,7 @@
     }
 
     .ring-center .timer-clock {
-      font-size: 1.65rem;
+      font-size: 1.6rem;
       margin: 2px 0;
     }
 
@@ -481,7 +474,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .timer-actions .btn-primary {
@@ -497,15 +490,14 @@
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
     .form-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
     }
 
     .form-grid .full {
@@ -516,21 +508,54 @@
       display: flex;
       gap: 8px;
       align-items: flex-end;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    .auto-row label {
-      flex: 1;
+    .auto-row > label:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .portion-label {
+      flex: 0 0 84px;
     }
 
     .helper-box {
       background: var(--card-sub);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 0.78rem;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.74rem;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+    }
+
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .history-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card-sub);
+      font-size: 0.73rem;
+      color: var(--text);
+    }
+
+    .history-chip button {
+      border: none;
+      background: transparent;
+      padding: 0 2px;
+      font-size: 0.76rem;
+      line-height: 1;
+      color: var(--muted);
     }
 
     .photo-preview-wrap {
@@ -539,9 +564,9 @@
       gap: 10px;
       background: var(--card-sub);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
+      border-radius: 10px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
     }
 
     .photo-preview-wrap.show {
@@ -549,8 +574,8 @@
     }
 
     .photo-preview-wrap img {
-      width: 56px;
-      height: 56px;
+      width: 48px;
+      height: 48px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--line);
@@ -559,18 +584,18 @@
     label {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      font-size: 0.78rem;
+      gap: 3px;
+      font-size: 0.76rem;
       font-weight: 600;
       color: var(--muted);
     }
 
     input, select {
       font-family: inherit;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border: 1px solid var(--line);
       border-radius: 9px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--text);
       background: var(--card);
       width: 100%;
@@ -589,12 +614,12 @@
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       text-align: center;
     }
 
     .calc-summary .num {
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 800;
     }
 
@@ -606,55 +631,55 @@
     .macro-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 10px 0 12px;
+      gap: 8px;
+      margin: 8px 0 10px;
     }
 
     .macro-box {
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 9px 10px;
       background: var(--card-sub);
     }
 
     .macro-head {
       display: flex;
       justify-content: space-between;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       gap: 4px;
     }
 
     .macro-sub {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
-      margin-top: 3px;
+      margin-top: 2px;
     }
 
     .split-banner {
       background: var(--primary-soft);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .rec-grid {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .rec-card {
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 13px;
+      border-radius: 12px;
+      padding: 12px;
       background: var(--card);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .rec-card.top-pick {
@@ -664,43 +689,43 @@
 
     .rec-title {
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       margin: 4px 0 2px;
     }
 
     .rec-reason {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       margin: 0;
     }
 
     .rec-macros {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       background: var(--card-sub);
       border: 1px solid var(--line);
-      padding: 6px 8px;
+      padding: 5px 8px;
       border-radius: 8px;
     }
 
     .fav-section {
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
 
     .fav-title {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .meal-list {
       list-style: none;
       padding: 0;
-      margin: 12px 0 0;
+      margin: 10px 0 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .meal-item {
@@ -708,7 +733,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1px solid var(--line);
       border-radius: 11px;
       background: var(--card);
@@ -716,11 +741,11 @@
 
     .meal-name {
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     .meal-detail {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
     }
 
@@ -732,12 +757,12 @@
 
     .empty-msg {
       color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       text-align: center;
-      padding: 14px 8px;
+      padding: 12px 8px;
       border: 1px dashed var(--line);
       border-radius: 10px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
     .bottom-nav {
@@ -770,7 +795,7 @@
     }
 
     .nav-btn .icon {
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       line-height: 1.1;
     }
 
@@ -782,14 +807,14 @@
 
     .toast {
       position: fixed;
-      top: 14px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: #0f172a;
       color: #fff;
-      padding: 9px 16px;
+      padding: 8px 14px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       opacity: 0;
       transition: all 0.2s ease;
       pointer-events: none;
@@ -803,6 +828,23 @@
     .toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 480px) {
+      .auto-row {
+        gap: 6px;
+      }
+      .portion-label {
+        flex: 0 0 74px;
+      }
+      input, select {
+        padding: 7px 8px;
+        font-size: 0.86rem;
+      }
+      button {
+        padding: 7px 9px;
+        font-size: 0.8rem;
+      }
     }
 
     @media (min-width: 720px) {
@@ -1041,7 +1083,7 @@
         </div>
 
         <div class="helper-box" id="recommendStatusBox">
-          식사 스타일 카테고리를 고르고 <strong>맞춤 식단 추천</strong>을 누르면 현재 남은 칼로리·탄단지 기준으로 추천합니다. 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.
+          카테고리 선택 후 <strong>맞춤 식단 추천</strong>을 누르면 남은 영양소 기준으로 추천합니다.
         </div>
         <div class="rec-grid" id="recommendationsGrid"></div>
       </div>
@@ -1057,18 +1099,26 @@
         <div class="seg-group" id="presetButtons"></div>
 
         <div class="fav-section" id="favoritesSection" style="display:none;">
-          <div class="fav-title">★ 즐겨찾기 식단 (누르면 즉시 입력)</div>
+          <div class="fav-title">★ 즐겨찾기 식단</div>
           <div class="seg-group" id="favoriteButtons" style="margin-bottom:0;"></div>
+        </div>
+
+        <div id="searchHistoryBar" style="display:none;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span class="fav-title" style="margin-bottom:0;">저장된 검색·분석 메뉴</span>
+            <button type="button" class="btn-sm btn-danger-outline" id="clearAllSearchHistoryBtn" style="padding:2px 7px;font-size:0.7rem;">전체 삭제</button>
+          </div>
+          <div class="history-chips" id="searchHistoryChips"></div>
         </div>
 
         <form id="mealForm">
           <div class="auto-row">
             <label>
               음식·제품명
-              <input type="text" id="mealNameInput" list="foodDatalist" placeholder="예: CU 참치마요 삼각김밥, 닭가슴살 150g" required />
+              <input type="text" id="mealNameInput" list="foodDatalist" placeholder="예: 참치마요 삼각김밥, 닭가슴살" required />
               <datalist id="foodDatalist"></datalist>
             </label>
-            <label style="max-width:92px;">
+            <label class="portion-label">
               분량(배율)
               <input type="number" id="portionInput" min="0.2" max="10" step="0.1" value="1" />
             </label>
@@ -1076,22 +1126,22 @@
 
           <input type="file" id="foodPhotoInput" accept="image/*" style="display:none;" />
 
-          <div class="seg-group" style="margin-bottom:10px;">
+          <div class="seg-group" style="margin-bottom:8px;">
             <button type="button" class="btn-sm btn-ai" id="aiEstimateBtn">영양 스마트 분석</button>
-            <button type="button" class="btn-sm btn-photo" id="photoEstimateBtn">📷 사진으로 스캔</button>
+            <button type="button" class="btn-sm btn-photo" id="photoEstimateBtn">📷 사진 스캔</button>
           </div>
 
           <div class="photo-preview-wrap" id="photoPreviewWrap">
             <img id="photoPreviewImg" alt="선택한 음식 사진 미리보기" />
             <div style="flex:1;min-width:0;">
-              <div style="font-size:0.8rem;font-weight:700;" id="photoFileName">사진 선택됨</div>
-              <div class="meal-detail">자동 압축 후 영양 스캔 중이거나 완료되었습니다.</div>
+              <div style="font-size:0.78rem;font-weight:700;" id="photoFileName">사진 선택됨</div>
+              <div class="meal-detail">영양성분표·음식 스캔 결과 확인 후 추가하세요.</div>
             </div>
             <button type="button" class="btn-sm" id="clearPhotoBtn">지우기</button>
           </div>
 
           <div class="helper-box" id="estimateStatusBox">
-            음식·제품명을 적고 <strong>영양 스마트 분석</strong>을 누르면 저장된 내 DB에 있으면 즉시 채우고, 새 메뉴는 자동으로 추정합니다. 오래 걸리면 <strong>⏹ 분석 중지</strong>로 바로 멈출 수 있습니다.
+            메뉴명 입력 후 <strong>영양 스마트 분석</strong> 또는 <strong>📷 사진 스캔</strong>을 누르세요.
           </div>
 
           <div class="form-grid">
@@ -1518,6 +1568,48 @@
       });
     }
 
+    function renderSearchHistory() {
+      const bar = document.getElementById("searchHistoryBar");
+      const wrap = document.getElementById("searchHistoryChips");
+      if (!customFoodDB.length) {
+        bar.style.display = "none";
+        wrap.innerHTML = "";
+        return;
+      }
+      bar.style.display = "block";
+      wrap.innerHTML = customFoodDB
+        .map((item, idx) => {
+          const name = item.keywords?.[0] || item.label || "메뉴";
+          return `<span class="history-chip">
+            <span data-fill-history="${idx}" style="cursor:pointer;">${name} (${item.kcal})</span>
+            <button type="button" data-del-history="${idx}" aria-label="${name} 삭제">×</button>
+          </span>`;
+        })
+        .join("");
+
+      wrap.querySelectorAll("[data-fill-history]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const item = customFoodDB[Number(el.dataset.fillHistory)];
+          if (!item) return;
+          const mult = Math.max(0.2, Number(document.getElementById("portionInput").value) || 1);
+          document.getElementById("mealNameInput").value = item.keywords?.[0] || "";
+          fillNutritionInputs(item, mult);
+        });
+      });
+
+      wrap.querySelectorAll("[data-del-history]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.delHistory);
+          customFoodDB.splice(idx, 1);
+          saveCustomFoodDB();
+          renderPresetsAndDatalist();
+          renderSearchHistory();
+          showToast("저장된 검색·분석 기록이 삭제되었습니다.");
+        });
+      });
+    }
+
     function upsertLocalFood({ name, kcal, carb, protein, fat }) {
       const cleanName = String(name || "").trim();
       if (!cleanName) return;
@@ -1534,9 +1626,10 @@
       const idx = customFoodDB.findIndex((item) => (item.keywords?.[0] || "").toLowerCase() === lower);
       if (idx >= 0) customFoodDB[idx] = entry;
       else customFoodDB.unshift(entry);
+      customFoodDB = customFoodDB.slice(0, 20);
       saveCustomFoodDB();
       renderPresetsAndDatalist();
-      renderMeals();
+      renderSearchHistory();
     }
 
     function findFoodInDB(query) {
@@ -1736,7 +1829,7 @@
         aiBtn.disabled = false;
         aiBtn.textContent = "영양 스마트 분석";
         photoBtn.disabled = false;
-        photoBtn.textContent = "📷 사진으로 스캔";
+        photoBtn.textContent = "📷 사진 스캔";
         recBtn.disabled = false;
         recBtn.textContent = "맞춤 식단 추천";
       } else if (mode === "name") {
@@ -1744,7 +1837,7 @@
         aiBtn.textContent = "⏹ 분석 중지";
         aiBtn.classList.add("btn-stop");
         photoBtn.disabled = true;
-        photoBtn.textContent = "📷 사진으로 스캔";
+        photoBtn.textContent = "📷 사진 스캔";
         recBtn.disabled = true;
       } else if (mode === "photo") {
         aiBtn.disabled = true;
@@ -1762,7 +1855,7 @@
       }
     }
 
-    function compressImageToBase64(file, maxWidth = 1024, quality = 0.82) {
+    function compressImageToBase64(file, maxWidth = 1400, quality = 0.86) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1806,9 +1899,10 @@
       activeEstimateKind = "photo";
       activeEstimateController = new AbortController();
       setEstimateButtonsState("photo");
+      setEstimateStatus(`'${file.name}' 압축 및 스캔 중... (중지: <strong>⏹ 스캔 중지</strong>)`);
 
       try {
-        const { imageBase64, mimeType, previewUrl } = await compressImageToBase64(file);
+        const { imageBase64, mimeType, previewUrl } = await compressImageToBase64(file, 1400, 0.86);
         if (activeEstimateController.signal.aborted) {
           throw new DOMException("Aborted", "AbortError");
         }
@@ -1816,7 +1910,7 @@
         document.getElementById("photoPreviewImg").src = previewUrl;
         document.getElementById("photoFileName").textContent = file.name || "업로드 사진";
         document.getElementById("photoPreviewWrap").classList.add("show");
-        setEstimateStatus(`'${file.name}' 사진 스캔 중... 오래 걸리면 <strong>⏹ 스캔 중지</strong>를 눌러 멈출 수 있습니다.`);
+        setEstimateStatus(`'${file.name}' 영양 분석 중...`);
 
         const res = await fetch(IMAGE_SCAN_ENDPOINT, {
           method: "POST",
@@ -1830,7 +1924,7 @@
           throw new Error(data.error || `요청 실패 (${res.status})`);
         }
 
-        if (!document.getElementById("mealNameInput").value.trim() && data.name) {
+        if (data.name) {
           document.getElementById("mealNameInput").value = data.name;
         }
 
@@ -1844,12 +1938,12 @@
 
         fillNutritionInputs(data, portion);
         setEstimateStatus(
-          `<strong>사진 스캔 완료</strong> (${data.name || "식사"} × ${portion}): ${data.note || ""} 수치를 확인한 뒤 <strong>식사 추가</strong>를 누르세요.`
+          `<strong>스캔 완료</strong> (${data.name || "식사"} × ${portion}) · ${data.note || "1인분 기준"}`
         );
         showToast("사진 영양성분 스캔 완료!");
       } catch (err) {
         if (err.name === "AbortError") {
-          setEstimateStatus("사진 스캔을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
+          setEstimateStatus("사진 스캔을 중지했습니다.");
           showToast("사진 스캔이 중지되었습니다.");
         } else {
           setEstimateStatus(`사진 스캔 오류: ${err.message}`);
@@ -1881,7 +1975,7 @@
       if (matched) {
         fillNutritionInputs(matched, portion);
         setEstimateStatus(
-          `<strong>저장된 메뉴 즉시 반영</strong> (${matched.label} × ${portion}): 바로 채웠습니다.`
+          `<strong>저장 메뉴 반영</strong> (${matched.label} × ${portion})`
         );
         showToast("저장된 메뉴에서 즉시 불러왔습니다!");
         return;
@@ -1890,7 +1984,7 @@
       activeEstimateKind = "name";
       activeEstimateController = new AbortController();
       setEstimateButtonsState("name");
-      setEstimateStatus(`'${foodName}' 분석 중... 오래 걸리면 <strong>⏹ 분석 중지</strong>를 눌러 멈출 수 있습니다.`);
+      setEstimateStatus(`'${foodName}' 영양 분석 중...`);
 
       try {
         const res = await fetch(ESTIMATE_ENDPOINT, {
@@ -1920,17 +2014,15 @@
 
         fillNutritionInputs({ kcal: baseKcal, carb: baseCarb, protein: baseProtein, fat: baseFat }, portion);
         setEstimateStatus(
-          `<strong>영양 분석 완료</strong> ('${foodName}' × ${portion}): ${data.note || "1회 제공량 기준입니다."}`
+          `<strong>분석 완료</strong> ('${foodName}' × ${portion}) · ${data.note || "1회 제공량 기준"}`
         );
         showToast("영양성분이 입력칸에 채워졌습니다.");
       } catch (err) {
         if (err.name === "AbortError") {
-          setEstimateStatus("영양 분석을 사용자가 중지했습니다. 직접 입력하거나 다시 시도해 주세요.");
+          setEstimateStatus("영양 분석을 중지했습니다.");
           showToast("영양 분석이 중지되었습니다.");
         } else {
-          setEstimateStatus(
-            `영양 분석 오류: ${err.message}. 서버 실행 여부와 GEMINI_API_KEY 설정을 확인해 주세요.`
-          );
+          setEstimateStatus(`영양 분석 오류: ${err.message}`);
           showToast("영양 분석에 실패했습니다.");
         }
       } finally {
@@ -1964,7 +2056,7 @@
       activeEstimateController = new AbortController();
       setEstimateButtonsState("recommend");
       setRecommendStatus(
-        `남은 ${remKcal} kcal · 탄 ${remCarb}g · 단 ${remProtein}g · 지 ${remFat}g 기준으로 맞춤 식단을 구성하는 중입니다... 오래 걸리면 <strong>⏹ 추천 중지</strong>를 누르세요.`
+        `남은 ${remKcal} kcal · 탄 ${remCarb}g · 단 ${remProtein}g · 지 ${remFat}g 기준 추천 생성 중...`
       );
 
       try {
@@ -1997,15 +2089,15 @@
         aiRecommendations = data.recommendations;
         renderRecommendationCards();
         setRecommendStatus(
-          `<strong>맞춤 식단 추천 완료</strong> (${data.category || "전체"} · 남은 ${remKcal} kcal · 탄 ${remCarb}g / 단 ${remProtein}g / 지 ${remFat}g 반영)`
+          `<strong>추천 완료</strong> (${data.category || "전체"} · 남은 ${remKcal} kcal)`
         );
         showToast("현황 기반 맞춤 식단이 업데이트되었습니다.");
       } catch (err) {
         if (err.name === "AbortError") {
-          setRecommendStatus("맞춤 식단 추천을 사용자가 중지했습니다. 기존 추천 목록을 유지합니다.");
+          setRecommendStatus("맞춤 식단 추천을 중지했습니다.");
           showToast("식단 추천이 중지되었습니다.");
         } else {
-          setRecommendStatus(`추천 오류(${err.message})로 기본 식단을 보여드립니다.`);
+          setRecommendStatus(`추천 오류(${err.message})로 기본 식단을 표시합니다.`);
           renderRecommendationCards();
           showToast("맞춤 식단을 불러오지 못해 기본 추천을 표시합니다.");
         }
@@ -2452,6 +2544,14 @@
         });
       });
 
+      document.getElementById("clearAllSearchHistoryBtn").addEventListener("click", () => {
+        customFoodDB = [];
+        saveCustomFoodDB();
+        renderPresetsAndDatalist();
+        renderSearchHistory();
+        showToast("저장된 검색·분석 기록이 모두 삭제되었습니다.");
+      });
+
       document.getElementById("aiRecommendBtn").addEventListener("click", handleAIRecommend);
       document.getElementById("aiEstimateBtn").addEventListener("click", handleAIEstimate);
       document.getElementById("photoEstimateBtn").addEventListener("click", () => {
@@ -2514,6 +2614,7 @@
       renderNutritionStatus();
       renderRecommendationCards();
       renderFavorites();
+      renderSearchHistory();
       renderMeals();
     }
 
