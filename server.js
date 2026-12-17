@@ -9,8 +9,18 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const MODEL_ID = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODEL_ID = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
 const SHARED_DB_PATH = path.join(__dirname, "shared-food-db.json");
+
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+  next();
+});
 
 app.use(express.json({ limit: "8mb" }));
 app.use(express.static(__dirname));
