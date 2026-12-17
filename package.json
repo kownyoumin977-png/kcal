@@ -1,0 +1,8 @@
+{
+  "name": "fasting-nutrition-coach",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
